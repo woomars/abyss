@@ -161,7 +161,8 @@ export class EffectManager {
   onHit({ damage, crit, strong, pos, dir, enemy }) {
     const color = crit ? '#ffb347' : enemy && enemy.isElite ? '#ff6a5c' : '#fff3c4';
     this.spark(pos.x, pos.y, dir, this.fb.particles.hit, crit ? 520 : 380, color, crit ? 3.5 : 2.5, 0.25, 'hit');
-    this.sprites.push({ key: 'spark', x: pos.x, y: pos.y, d: dir8(Math.atan2(dir.y, dir.x)), life: 0.25, max: 0.25 });
+    const spark = crit ? 'sparkC' : enemy && enemy.isElite ? 'sparkE' : 'spark'; // pixel sheets (fx-hit-spark)
+    this.sprites.push({ key: spark, x: pos.x, y: pos.y, d: dir8(Math.atan2(dir.y, dir.x)), life: 0.25, max: 0.25 });
     const n = this.numbers.acquire();
     n.x = pos.x + (this.rng() * 2 - 1) * 8; n.y = pos.y - 18;
     n.value = damage; n.crit = crit; n.hurt = false; n.scale = 1;
@@ -172,6 +173,8 @@ export class EffectManager {
       r.x = pos.x; r.y = pos.y; r.r0 = 8; r.r1 = crit ? 70 : 50;
       r.color = crit ? '#ffb347' : '#e8e3d6';
       r.life = r.max = this.fb.life.ring;
+      r.sheet = crit ? 'ringC' : 'ringS'; // drawn from its pixel sheet when that is loaded
+      this.sprites.push({ key: r.sheet, x: pos.x, y: pos.y, d: 0, life: r.max, max: r.max });
     }
   }
 

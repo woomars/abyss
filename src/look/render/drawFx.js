@@ -104,6 +104,7 @@ export function drawRings(rd, fx) {
     ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, a0 - half, a0 + half); ctx.closePath(); ctx.fill();
   }
   fx.rings.forEachActive((r) => {
+    if (r.sheet && rd.px && rd.px.get(r.sheet)) return; // the pixel ring (fx-hit-spark) draws it
     const k = r.life / r.max;
     ctx.globalAlpha = k;
     ctx.strokeStyle = r.color;

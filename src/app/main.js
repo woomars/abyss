@@ -275,6 +275,7 @@ async function boot() {
       const v = new Vault({ family, given });
       store.save(n, v);
       enterSlot(n, v);
+      game.giveStarter();
       game.beginRun();
     },
   });

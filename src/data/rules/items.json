@@ -548,5 +548,18 @@
   },
   "_setSurvive": "세트 장비가 죽을 때 대를 이을 확률",
   "setSurvive": 0.6,
+  "_shapes": "부위별 그림 모양 코드: 기본 이름(접두어 뺀 이름) -> 모양, 맞는 이름이 없으면(전설·세트) default. 장비를 만들 때 item.shape 로 정해진다",
+  "shapes": {
+    "weapon": { "default": "long", "names": { "장검": "long", "나무 칼": "long", "단검": "dagger", "대검": "great", "도끼": "axe" } },
+    "helm": { "default": "full", "names": { "투구": "full", "두건": "cap", "철모": "cap", "관": "circlet" } },
+    "armor": { "default": "cuirass", "names": { "갑옷": "cuirass", "사슬 갑옷": "chain", "판금": "plate" } },
+    "gloves": { "default": "small", "names": { "방패": "small", "나무 방패": "small", "원형 방패": "round", "대방패": "large", "큰 원형 방패": "bigRound", "사각 방패": "tower" } },
+    "boots": { "default": "war", "names": { "군화": "war", "장화": "high", "신발": "shoe" } }
+  },
+  "_starter": "새 기사가 빈 칸에 차고 시작하는 장비 (일반 등급 = 나무)",
+  "starter": [
+    { "slot": "weapon", "name": "나무 칼" },
+    { "slot": "gloves", "name": "나무 방패" }
+  ],
   "effectHit": { "_설명": "세트·장비 효과가 적을 칠 때 주는 넉백과 경직", "_knockback": "넉백", "knockback": 60, "_stagger": "경직(초)", "stagger": 0.1 }
 }

@@ -53,7 +53,16 @@ export function rollAffixes(cfg, rng, grade, count, exclude) {
   return out;
 }
 
-// opts: { id, level, slot?, grade?, quality?, legendary?, set? }
+// the drawn shape of an item: rules/items.json shapes.<slot> by base name (the longest that ends the name), else its default
+export function shapeOf(cfg, slot, name) {
+  const s = cfg.shapes && cfg.shapes[slot];
+  if (!s) return null;
+  const n = String(name || '');
+  const base = Object.keys(s.names).sort((a, b) => b.length - a.length).find((k) => n === k || n.endsWith(' ' + k));
+  return base ? s.names[base] : s.default;
+}
+
+// opts: { id, level, slot?, grade?, quality?, legendary?, set?, name? }
 export function createItem(cfg, rng, opts) {
   const level = Math.max(1, opts.level || 1);
   let grade = opts.grade || 'common';
@@ -88,9 +97,14 @@ export function createItem(cfg, rng, opts) {
   if (!name) {
     const part = cfg.parts[slot];
     const prefix = affixes.length ? cfg.affixes[affixes[0].stat].prefix + ' ' : '';
-    name = prefix + pick(part.names, rng);
+    name = opts.name || prefix + pick(part.names, rng);
   }
-  return { id: opts.id, slot, grade, quality, level, base, affixes, name, legendary, effect, set, enhance: 0, points: 0, invested: 0, scar: false };
+  return { id: opts.id, slot, grade, quality, level, base, affixes, name, shape: shapeOf(cfg, slot, name), legendary, effect, set, enhance: 0, points: 0, invested: 0, scar: false };
+}
+
+// what a new knight wears in empty slots (rules/items.json starter): common = wooden
+export function starterItems(cfg, rng, nextId) {
+  return (cfg.starter || []).map((s) => ({ ...createItem(cfg, rng, { id: nextId(), level: 1, slot: s.slot, grade: 'common', name: s.name }), starter: true }));
 }
 
 // a random drop for this floor: grade, maybe a set piece (rare+ drops only), quality

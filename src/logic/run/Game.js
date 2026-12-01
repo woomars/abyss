@@ -15,6 +15,8 @@ import { zeroStats, addStats } from './Stats.js';
 import { Loot } from '../progress/Loot.js';
 import { Loadout } from '../items/Loadout.js';
 import { Vault } from '../items/Vault.js';
+import { shapeOf, starterItems } from '../items/ItemFactory.js';
+import { createRng } from '../../core/rng.js';
 import { resolveDeath, applyToken } from '../items/Forge.js';
 import { cycleKeepers, founderGift } from '../items/secrets.js';
 import { skillUps, owedPicks, rollSkillCards } from '../combat/SkillGrowth.js';
@@ -399,6 +401,18 @@ export class Game {
       checkTrophies(vault, this.config.medals, { roster: bossRoster(this.config.dungeon, this.config.enemies) }); // older families: what they already reached
     }
     this.loadout = Loadout.fromJSON(vault.equipped, this.config.items);
+    // items from before shape codes: their shape from the name
+    for (const it of [...vault.stash, ...vault.carry, ...this.loadout.items(), ...((vault.run && vault.run.pocket) || [])]) {
+      if (it && !it.shape) { const s = shapeOf(this.config.items, it.slot, it.name); if (s) it.shape = s; }
+    }
+    this.refreshBonus();
+    this.resetHealth();
+  }
+
+  // a new knight: the wooden sword and shield go on in empty slots (own rng, so the run's dice stay as they were)
+  giveStarter() {
+    const rng = createRng(this.vault.nextId);
+    for (const it of starterItems(this.config.items, rng, () => this.vault.allocId())) if (!this.loadout.slots[it.slot]) this.loadout.equip(it);
     this.refreshBonus();
     this.resetHealth();
   }
@@ -445,7 +459,7 @@ export class Game {
   }
 
   // any gear to manage before setting out (worn, stashed or set aside)
-  hasGear() { return this.loadout.items().length > 0 || this.vault.stash.length > 0 || this.vault.carry.length > 0; }
+  hasGear() { return this.loadout.items().some((i) => !i.starter) || this.vault.stash.length > 0 || this.vault.carry.length > 0; } // starter gear alone: no forge
 
   // start a run: through the start forge when there is gear to manage, else straight to floor 1
   beginRun() {
@@ -625,6 +639,7 @@ export class Game {
     record.survived = survived.map((i) => i.name);
     record.lost = lost.length;
     const heir = succeed(this.vault, this.config.names, this.rng, record, this.config.progress.historyMax);
+    this.giveStarter();
     this.vault.state = 'idle';
     this.vault.run = null;
     this.vault.lastFloor = 0;

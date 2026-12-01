@@ -104,7 +104,7 @@ export class AudioSystem {
   }
 
   // a special skill's sound runs from its start to its end (skillEnd): a short recording loops, a long one is cut,
-  // both with a short fade. The synth fallback stays a one-shot.
+  // both dying away over skillFade seconds. The synth fallback stays a one-shot.
   skillStart(id) {
     this.skillStop(id);
     const h = this.sample(this.cfg ? skillSound(id, this.cfg) : `skill_${id}`, { loop: true });
@@ -116,11 +116,11 @@ export class AudioSystem {
     if (!h) return;
     delete this.held[id];
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, FADE = 0.08;
+    const t = this.ctx.currentTime, fade = (this.cfg && this.cfg.skillFade) || 0.18;
     h.g.gain.cancelScheduledValues(t);
     h.g.gain.setValueAtTime(h.g.gain.value, t);
-    h.g.gain.linearRampToValueAtTime(0.0001, t + FADE);
-    h.src.stop(t + FADE + 0.01);
+    h.g.gain.setTargetAtTime(0.0001, t, fade / 4); // falls off like a natural decay (about 2% left at the end)
+    h.src.stop(t + fade + 0.02);
   }
 
   // recorded sample if loaded, else the synthesized fallback voice; returns { src, g } for a recording

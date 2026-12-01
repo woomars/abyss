@@ -105,6 +105,8 @@
     "rushStrike": "skillRush",
     "bladeWave": "skillWave"
   },
+  "_skillFade": "특수기가 끝날 때 소리가 점점 작아지며 사라지는 시간(초)",
+  "skillFade": 0.18,
   "_skillHit": "특수기에 맞은 소리 (치명타여도 이 소리)",
   "skillHit": "skillHit",
   "_maxVoices": "동시에 낼 수 있는 효과음 수. 넘으면 새 소리는 건너뜀",

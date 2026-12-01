@@ -1,4 +1,5 @@
 import { nearestOffscreen } from '../../logic/world/pointer.js';
+import { spinPx, wavePx } from '../pixel/drawPixel.js';
 
 // spinning blade: bright edge at the current angle with a fading trail behind it (clockwise)
 export function drawSpin(rd, skills, player, alpha) {
@@ -18,6 +19,7 @@ export function drawBlade(rd, x, y, r, a, s, turn) {
   const ctx = rd.ctx;
   const inner = Math.min(r, (s.def && s.def.innerRadius) || r * 0.5);
   const trail = Math.min(1.4, s.swept) * turn;
+  if (spinPx(rd, x, y, r, inner, a, trail, s.pause > 0, turn)) return; // drawn as pixels
   const steps = 6;
   for (let i = 0; i < steps; i++) {
     const a0 = a - trail * (i + 1) / steps, a1 = a - trail * i / steps, lo = Math.min(a0, a1), hi = Math.max(a0, a1), k = 1 - i / steps;
@@ -217,6 +219,7 @@ export function drawProjectiles(rd, skills) {
     const minHalf = skills.waveWidth ? Math.atan2(p.def.width / 2, Math.max(20, p.traveled)) : 0.5;
     const half = Math.max(minHalf, ((p.angle || 60) * Math.PI / 180) / 2);
     const R = Math.max(20, p.traveled);
+    if (wavePx(rd, ox, oy, R, a0, half, k)) continue; // drawn as pixels
     ctx.save();
     ctx.lineCap = 'round';
     // wind streaks behind the front

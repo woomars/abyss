@@ -331,3 +331,77 @@ export function shockPx(rd, h, k) {
     return ((Math.floor(px) + Math.floor(py)) & 1) ? [200, 70, 40, 0.4] : null; // the wake: every other pixel
   }), 0, 0);
 }
+
+// ---- skill and impact effects drawn as pixels the same way ----
+const rgbOf = (c) => (c[0] === '#' ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)] : [255, 255, 255]);
+
+// an expanding ring (jump landing, blasts, sparks of the sets): radius r, line width w (world), colour, alpha
+export function ringPx(rd, x, y, r, w, color, alpha) {
+  const R = r / WORLD, W = Math.max(1, Math.round(w / WORLD)), a = q(alpha), rgb = rgbOf(color);
+  return blit(rd, mask(['r', Math.round(R), W, color, a].join('|'), [-R - W, R + W, -R - W, R + W], (px, py) => {
+    const d = Math.hypot(px, py);
+    return d <= R + W / 2 + 0.3 && d >= R - W / 2 - 0.3;
+  }, () => [...rgb, a]), x, y);
+}
+
+// an orc's heavy swing landing: its cone red for a moment
+export function floodPx(rd, f) {
+  const k = q(0.55 * (f.life / f.max)), as = angStep(Math.atan2(f.dir.y, f.dir.x)), a = (as * Math.PI) / 64, half = (f.arc * Math.PI) / 360, R = f.r / WORLD + 0.35;
+  return blit(rd, mask(['f', Math.round(R), f.arc, as, k].join('|'), [-R, R, -R, R], (px, py) => {
+    const d = Math.hypot(px, py);
+    return d <= R && (d < 0.8 || wrap(Math.atan2(py, px) - a) <= half);
+  }, () => [255, 42, 26, k]), f.x, f.y);
+}
+
+// the spinning blade at angle a (turn +1 clockwise, -1 back): the sword out to the inner circle, the blue blade
+// wave sweeping the outer ring with a fading tail of trail radians behind, a bright front and outer edge
+export function spinPx(rd, x, y, r, inner, a, trail, pause, turn) {
+  const as = angStep(a), A = (as * Math.PI) / 64, tr = Math.round(Math.abs(trail) * 10) / 10, R = r / WORLD + 0.35, I = inner / WORLD;
+  const c = Math.cos(A), s = Math.sin(A);
+  const id = ['s', Math.round(R), Math.round(I), as, tr, turn, pause ? 1 : 0].join('|');
+  const tipD = Math.max(21, inner) / WORLD;
+  const sword = (u, v) => { // grip 6-13, guard at 13 (7 each way), blade 14 to the tip, 4.5 wide, pointed
+    const U = u * WORLD, V = Math.abs(v * WORLD);
+    if (U >= 6 && U < 12 && V <= 2.2) return [107, 74, 46, 1];
+    if (U >= 12 && U < 15 && V <= 7) return [201, 168, 106, 1];
+    const tip = tipD * WORLD;
+    if (U >= 15 && U <= tip && V <= 4.5 * Math.min(1, (tip - U) / 8 + 0.15)) return pause ? [255, 255, 255, 1] : (V > 3 ? [138, 147, 166, 1] : [223, 228, 238, 1]);
+    return null;
+  };
+  return blit(rd, mask(id, [-R, R, -R, R], (px, py) => {
+    const d = Math.hypot(px, py);
+    if (d > R) return false;
+    const u = px * c + py * s, v = -px * s + py * c;
+    if (sword(u, v)) return true;
+    const t = (A - Math.atan2(py, px)) * turn, back = ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    return back <= tr + 0.02;
+  }, (px, py) => {
+    const d = Math.hypot(px, py), u = px * c + py * s, v = -px * s + py * c;
+    const sw = sword(u, v);
+    if (sw) return sw;
+    const t = (A - Math.atan2(py, px)) * turn, back = ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), k = 1 - back / Math.max(0.05, tr);
+    if (d >= I && Math.abs(v) <= (pause ? 1.2 : 0.9) && u > 0) return [170, 230, 255, 1]; // the leading front
+    if (d > R - 1.35) return [190, 235, 255, 0.9 * (0.5 + 0.5 * k)]; // the outer edge
+    if (d >= I) return [110, 200, 255, 0.45 * k + 0.05];
+    return [235, 230, 220, 0.16 * k];
+  }), x, y);
+}
+
+// 질풍 베기's gale: a crescent at R from where it was thrown (ox, oy) across half each way, wind streaks behind,
+// glowing band, bright edge and a gleam at its middle; k fades it toward the end of its range
+export function wavePx(rd, ox, oy, R, a0, half, k) {
+  const as = angStep(a0), A = (as * Math.PI) / 64, Rp = R / WORLD, hq = Math.round(half * 40) / 40, kq = Math.round(k * 8) / 8, out = Rp + 5;
+  return blit(rd, mask(['g', Math.round(Rp), as, hq, kq].join('|'), [-out, out, -out, out], (px, py) => {
+    const d = Math.hypot(px, py), t = wrap(Math.atan2(py, px) - A);
+    if (t > hq) return false;
+    if (d >= Rp - 3 && d <= Rp + 2.4) return true; // band and edge
+    const i = Math.round((t / hq) * 2.5); // streaks behind, at five angles
+    return d < Rp - 3 && d > Rp - 3 - (46 - i * 6) / WORLD && Math.abs(t * d - Math.round((t / hq) * 2.5) / 2.5 * hq * d) < 0.6 && i <= 2;
+  }, (px, py) => {
+    const d = Math.hypot(px, py), t = wrap(Math.atan2(py, px) - A);
+    if (d < Rp - 3) return [170, 225, 255, 0.35 * kq];
+    if (d >= Rp + 0.3 && t <= hq * 0.25) return [255, 255, 255, 0.9 * kq + 0.1];
+    if (d >= Rp + 0.3 && t <= hq * 0.92) return [235, 248, 255, 0.55 + 0.45 * kq];
+    return [120, 200, 255, 0.25 + 0.4 * kq];
+  }), ox, oy);
+}

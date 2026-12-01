@@ -1,5 +1,5 @@
 import { t } from '../../i18n/index.js';
-import { drawSlashPx, particleCovered, drawNumberPx, windPx, linkPx } from '../pixel/drawPixel.js';
+import { drawSlashPx, particleCovered, drawNumberPx, windPx, linkPx, ringPx, floodPx } from '../pixel/drawPixel.js';
 
 export function drawAfterimages(rd, fx, player) {
   const ctx = rd.ctx;
@@ -99,6 +99,7 @@ export function drawSlashes(rd, fx) {
 export function drawRings(rd, fx) {
   const ctx = rd.ctx;
   for (const f of fx.floods) { // an orc's heavy swing: its cone red for a moment
+    if (floodPx(rd, f)) continue; // drawn as pixels
     ctx.globalAlpha = 0.55 * (f.life / f.max);
     ctx.fillStyle = '#ff2a1a';
     const a0 = Math.atan2(f.dir.y, f.dir.x), half = (f.arc * Math.PI) / 360;
@@ -107,6 +108,7 @@ export function drawRings(rd, fx) {
   fx.rings.forEachActive((r) => {
     if (r.sheet && rd.px && rd.px.get(r.sheet)) return; // the pixel ring (fx-hit-spark) draws it
     const k = r.life / r.max;
+    if (ringPx(rd, r.x, r.y, r.r0 + (r.r1 - r.r0) * (1 - k), 4 * k + 1, r.color, k)) return; // drawn as pixels
     ctx.globalAlpha = k;
     ctx.strokeStyle = r.color;
     ctx.lineWidth = 4 * k + 1;

@@ -1,4 +1,4 @@
-import { floorPattern } from '../pixel/drawPixel.js';
+import { floorPattern, lootPx } from '../pixel/drawPixel.js';
 
 // exit portal (dim ring while closed, glowing swirl once open) and treasure chest
 // equipment on the floor: a gem in the grade colour, a beam for epic and better, flying when pulled in
@@ -9,6 +9,7 @@ export function drawLoot(rd, game) {
     const it = g.item, col = cfg.grades[it.grade].color, hi = it.grade === 'epic' || it.grade === 'legendary' || it.grade === 'set';
     const bob = g.fly ? 0 : Math.sin(t * 3 + it.id) * 3;
     const s = g.fly ? 6 : 9;
+    if (lootPx(rd, g.x, g.y + bob, s, col, cfg.qualities[it.quality].color, g.fly ? 0.8 : 0.35, hi && !g.fly, t)) continue; // drawn as pixels
     ctx.save();
     ctx.translate(g.x, g.y + bob);
     if (hi && !g.fly) { // light pillar

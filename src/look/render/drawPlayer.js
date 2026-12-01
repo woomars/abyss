@@ -1,5 +1,5 @@
 import { nearestOffscreen } from '../../logic/world/pointer.js';
-import { spinPx, wavePx, jumpAimPx, waveAimPx, jumpAirPx, ashPx, discPx, wraithPx, aimPx } from '../pixel/drawPixel.js';
+import { spinPx, wavePx, jumpAimPx, waveAimPx, jumpAirPx, ashPx, discPx, wraithPx, aimPx, hurtPx, pointerPx } from '../pixel/drawPixel.js';
 
 // spinning blade: bright edge at the current angle with a fading trail behind it (clockwise)
 export function drawSpin(rd, skills, player, alpha) {
@@ -121,6 +121,8 @@ export function drawPointer(rd, game, alpha) {
   const ctx = rd.ctx, px = x + hit.dir.x * R, py = y + hit.dir.y * R;
   const pulse = 0.65 + 0.35 * Math.sin(performance.now() / 180);
   ctx.save();
+  ctx.globalAlpha = pulse;
+  if (pointerPx(rd, px, py, ang)) { ctx.restore(); return; } // drawn as pixels
   ctx.translate(px, py);
   ctx.rotate(ang);
   ctx.globalAlpha = pulse;
@@ -264,6 +266,7 @@ export function drawHurtFlash(rd, game, alpha) {
   if (!(fx.hurtFlash > 0)) return;
   const total = fx.effects.hitCfg.flash || 0.15, a = Math.min(1, fx.hurtFlash / total);
   const { x, y } = rd.lerpPos(p.prevPos || p.pos, p.pos, alpha);
+  if (hurtPx(rd, game, x, y, a)) return; // the hero's own shape flashed red
   const ctx = rd.ctx;
   ctx.beginPath();
   ctx.arc(x, y, p.radius * 1.35, 0, Math.PI * 2);

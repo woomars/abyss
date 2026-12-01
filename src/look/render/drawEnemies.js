@@ -20,7 +20,7 @@ export function drawEnemies(rd, game, alpha) {
     const wob = e.staggerTime > 0 && !e.dying ? Math.sin(e.staggerTime * 60) * 2 : 0;
     const fill = flash ? '#ffffff' : e.strikeTime > 0 ? '#ff3b30' : rd.lookOf(e).color;
     ctx.globalAlpha = a;
-    if (e.mods.enhanced && !e.dying) { // enhanced: golden aura
+    if (e.mods.enhanced && !e.dying && discPx(rd, x, y, r * 1.45, [255, 200, 90, 0.16], null)) { /* drawn as pixels */ } else if (e.mods.enhanced && !e.dying) { // enhanced: golden aura
       ctx.beginPath();
       ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255,200,90,0.16)';

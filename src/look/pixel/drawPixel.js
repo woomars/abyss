@@ -77,14 +77,12 @@ function heroSheet(im, worn, part) {
   return (byShape && byShape[g]) || im[part][g]; // an unknown shape: the part's first shape
 }
 
-// a dash afterimage at g {x, y, angle}: the hero's dash pose with everything worn, as one flat gold shape
+// the hero's pose (frame n, facing f) with everything worn as one flat colour, its feet at (x, y), see-through k
 const GHOSTS = new Map();
 let GID = 0;
 const gid = (img) => img.__gid || (img.__gid = ++GID);
-export function ghostPx(rd, game, g, k) {
-  const doll = rd.px && rd.px.doll;
-  if (!doll || !ready(doll.imgs.body) || typeof document === 'undefined') return false;
-  const a = doll.a, f = face(g.angle), n = a.anims['dash_' + f.d][0], worn = game.loadout ? game.loadout.slots : {};
+function heroTintPx(rd, game, x, y, f, n, colour, k) {
+  const doll = rd.px.doll, a = doll.a, worn = game.loadout ? game.loadout.slots : {};
   const imgs = [];
   for (const layer of a.order) {
     const [part, side] = layer.split(':');
@@ -92,26 +90,41 @@ export function ghostPx(rd, game, g, k) {
     const img = heroSheet(doll.imgs, worn, part);
     if (img && ready(img)) imgs.push(img);
   }
-  const id = n + '|' + imgs.map(gid).join(',');
+  const id = n + '|' + colour + '|' + imgs.map(gid).join(',');
   let cv = GHOSTS.get(id);
   if (!cv) {
-    if (GHOSTS.size > 40) GHOSTS.clear();
+    if (GHOSTS.size > 60) GHOSTS.clear();
     cv = document.createElement('canvas'); cv.width = a.w; cv.height = a.h;
     const c = cv.getContext('2d'), sx = (n % a.cols) * a.w, sy = Math.floor(n / a.cols) * a.h;
     for (const img of imgs) c.drawImage(img, sx, sy, a.w, a.h, 0, 0, a.w, a.h);
     c.globalCompositeOperation = 'source-in';
-    c.fillStyle = '#f0d48a';
+    c.fillStyle = colour;
     c.fillRect(0, 0, a.w, a.h);
     GHOSTS.set(id, cv);
   }
   const ctx = rd.ctx, u = WORLD / a.res, ga = ctx.globalAlpha;
   ctx.save();
   ctx.globalAlpha = ga * k;
-  ctx.translate(g.x, g.y + game.player.radius * FEET);
+  ctx.translate(x, y);
   if (f.flip) ctx.scale(-1, 1);
   ctx.drawImage(cv, -a.ax * u, -a.ay * u, a.w * u, a.h * u);
   ctx.restore();
   return true;
+}
+const dollReady = (rd) => !!(rd.px && rd.px.doll && ready(rd.px.doll.imgs.body)) && typeof document !== 'undefined';
+
+// a dash afterimage at g {x, y, angle}: the hero's dash pose in gold
+export function ghostPx(rd, game, g, k) {
+  if (!dollReady(rd)) return false;
+  const f = face(g.angle);
+  return heroTintPx(rd, game, g.x, g.y + game.player.radius * FEET, f, rd.px.doll.a.anims['dash_' + f.d][0], '#f0d48a', k);
+}
+
+// struck: the hero's hurt pose flashed red over the hero (k 0..1 as the flash fades)
+export function hurtPx(rd, game, x, y, k) {
+  if (!dollReady(rd)) return false;
+  const p = game.player, f = face(p.visualAngle);
+  return heroTintPx(rd, game, x, y + p.radius * FEET, f, loop(rd.px.doll.a.anims['hurt_' + f.d], 10, performance.now() / 1000), '#ff3a2a', 0.55 * k);
 }
 
 // a skeleton soldier or an orc warrior (false for every other kind)
@@ -644,4 +657,35 @@ export function blessPx(rd, x, y, rx, ry) {
   const RX = rx / WORLD + 0.35, RY = ry / WORLD + 0.35;
   return blit(rd, mask(['bless', Math.round(RX * 2), Math.round(RY * 2)].join('|'), [-RX, RX, -RY, RY], (px, py) => (px * px) / (RX * RX) + (py * py) / (RY * RY) <= 1,
     (px, py, e) => (e ? [125, 255, 160, 0.75] : [125, 255, 160, 0.08])), x, y);
+}
+
+// no enemy on screen: a double chevron in the enemy red at (x, y) pointing along ang, with a faint glow
+export function pointerPx(rd, x, y, ang) {
+  const as = angStep(ang), A = (as * Math.PI) / 64, c = Math.cos(A), s = Math.sin(A);
+  const segs = [];
+  for (const o of [-6, 6]) segs.push([o - 7, -10, o + 4, 0], [o + 4, 0, o - 7, 10]);
+  const dist = (u, v) => Math.min(...segs.map(([x0, y0, x1, y1]) => {
+    const dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((u - x0) * dx + (v - y0) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(u - x0 - dx * t, v - y0 - dy * t);
+  }));
+  return blit(rd, mask(['ptr', as].join('|'), [-8, 8, -8, 8], (px, py) => dist((px * c + py * s) * WORLD, (-px * s + py * c) * WORLD) <= 2 * WORLD,
+    (px, py) => (dist((px * c + py * s) * WORLD, (-px * s + py * c) * WORLD) <= WORLD ? [255, 107, 85, 1] : [255, 80, 60, 0.35])), x, y);
+}
+
+// an item on the floor (colour of its grade, edge of its quality or dark): a soft glow, a diamond gem and, for
+// epic and up, a pillar of light fading upward; fly: drawn small while it flies to the hero
+export function lootPx(rd, x, y, s, col, edge, glow, pillar, t) {
+  if (typeof document === 'undefined') return false;
+  const ctx = rd.ctx, ga = ctx.globalAlpha, rgb = rgbOf(col), e = edge ? rgbOf(edge) : [26, 20, 32];
+  if (pillar) {
+    ctx.globalAlpha = ga * (0.35 + Math.sin(t * 4) * 0.1);
+    blit(rd, mask(['pil', col].join('|'), [-2, 2, -30, 0], (px, py) => Math.abs(px) <= 1.7 && py >= -30 && py <= 0, (px, py) => [...rgb, Math.max(0, 1 + py / 30)]), x, y);
+  }
+  ctx.globalAlpha = ga * glow;
+  discPx(rd, x, y, s * 2.2, [...rgb, 1], null);
+  ctx.globalAlpha = ga;
+  const S = s / WORLD + 0.35;
+  blit(rd, mask(['gem', col, edge || '-', Math.round(S * 2)].join('|'), [-S, S, -S, S], (px, py) => Math.abs(px) / 0.8 + Math.abs(py) <= S,
+    (px, py, ed) => (ed ? [...e, 1] : px < 0 && py < 0 ? [Math.min(255, rgb[0] + 70), Math.min(255, rgb[1] + 70), Math.min(255, rgb[2] + 70), 1] : [...rgb, 1])), x, y);
+  return true;
 }

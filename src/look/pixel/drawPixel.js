@@ -147,6 +147,29 @@ export function projectilePx(rd, h) {
   return true;
 }
 
+// turning wind (fx-marks wind): three streaks behind the hero, 16 directions; false when the sheet is not in
+export function windPx(rd, w) {
+  const s = rd.px.get('wind');
+  if (!s) return false;
+  const d = ((Math.round(w.angle / (Math.PI / 8)) % 16) + 16) % 16, l = s.a.anims[`d${d}`];
+  rd.px.frame(rd.ctx, s.a, s.img, l[Math.min(l.length - 1, Math.floor((1 - w.life / w.max) * l.length))], w.x, w.y);
+  return true;
+}
+
+// a chain link (fx-marks link): beads of light about every 9 world units from one foe to the next; the end it
+// came from goes out first
+export function linkPx(rd, l) {
+  const s = rd.px.get('link');
+  if (!s) return false;
+  const len = Math.hypot(l.x1 - l.x0, l.y1 - l.y0), n = Math.max(1, Math.round(len / 9)), age = 1 - l.life / l.max;
+  for (let i = 0; i <= n; i++) {
+    const p = i / n, f = Math.floor((age + (1 - p) * 0.3) * s.a.n);
+    if (f >= s.a.n) continue;
+    rd.px.frame(rd.ctx, s.a, s.img, f, l.x0 + (l.x1 - l.x0) * p, l.y0 + (l.y1 - l.y0) * p);
+  }
+  return true;
+}
+
 // which particle kinds a sheet replaces
 const PARTICLE_SHEET = { hit: 'spark', kill: 'burstS' };
 export const particleCovered = (rd, p) => !!p.kind && !!rd.px.get(PARTICLE_SHEET[p.kind]);

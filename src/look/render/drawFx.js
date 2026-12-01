@@ -1,5 +1,5 @@
 import { t } from '../../i18n/index.js';
-import { drawSlashPx, particleCovered, drawNumberPx } from '../pixel/drawPixel.js';
+import { drawSlashPx, particleCovered, drawNumberPx, windPx, linkPx } from '../pixel/drawPixel.js';
 
 export function drawAfterimages(rd, fx, player) {
   const ctx = rd.ctx;
@@ -26,6 +26,7 @@ export function drawWinds(rd, fx) {
   const ctx = rd.ctx;
   ctx.lineCap = 'round';
   fx.winds.forEachActive((w) => {
+    if (rd.px && windPx(rd, w)) return; // the pixel streaks (fx-marks)
     const k = w.life / w.max;
     const back = w.angle + Math.PI;
     ctx.strokeStyle = `rgba(220,220,235,${0.5 * k})`;
@@ -131,6 +132,7 @@ export function drawLinks(rd, fx) {
   const ctx = rd.ctx;
   ctx.lineCap = 'round';
   fx.links.forEachActive((l) => {
+    if (rd.px && linkPx(rd, l)) return; // the pixel beads (fx-marks)
     const k = l.life / l.max;
     ctx.strokeStyle = `rgba(150,200,255,${0.7 * k})`;
     ctx.lineWidth = 2 + 4 * k;

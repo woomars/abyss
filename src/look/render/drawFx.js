@@ -1,4 +1,5 @@
 import { t } from '../../i18n/index.js';
+import { drawSlashPx, particleCovered, drawNumberPx } from '../pixel/drawPixel.js';
 
 export function drawAfterimages(rd, fx, player) {
   const ctx = rd.ctx;
@@ -47,6 +48,7 @@ export function drawSlashes(rd, fx) {
   const ctx = rd.ctx;
   const SWING = rd.config.look.render.sizes.swing; // fraction of the effect spent swinging
   fx.slashes.forEachActive((s) => {
+    if (drawSlashPx(rd, s)) return;
     const t = 1 - s.life / s.max; // 0 → 1
     const swing = Math.min(1, t / SWING);
     const fade = t <= SWING ? 1 : Math.max(0, 1 - (t - SWING) / (1 - SWING));
@@ -116,7 +118,7 @@ export function drawRings(rd, fx) {
 export function drawParticles(rd, fx) {
   const ctx = rd.ctx;
   fx.particles.forEachActive((p) => {
-    if (!rd.isVisible(p, 10)) return;
+    if (!rd.isVisible(p, 10) || particleCovered(rd, p)) return;
     ctx.globalAlpha = Math.max(0, p.life / p.max) * (p.a0 == null ? 1 : p.a0);
     ctx.fillStyle = p.color;
     ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
@@ -151,6 +153,7 @@ export function drawNumbers(rd, fx) {
     ctx.strokeStyle = '#000000';
     // a blow the shield soaked still shows its damage, in the shield's gold; immunity shows a word
     const shield = n.tag === 'guard', label = n.tag && !shield ? t(`fx.${n.tag}`) : String(n.value);
+    if ((!n.tag || shield) && drawNumberPx(rd, n, shield ? 'gold' : n.hurt ? 'red' : n.crit ? 'crit' : 'white', (n.crit ? 1.5 : 1) * pop * (n.scale || 1))) return;
     ctx.strokeText(label, n.x, n.y);
     ctx.fillStyle = shield ? '#e8cf6a' : n.tag ? '#9fb8d8' : n.hurt ? '#ff4a4a' : n.crit ? '#ffb347' : '#f4f0e6';
     ctx.fillText(label, n.x, n.y);

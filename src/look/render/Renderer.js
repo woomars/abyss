@@ -6,16 +6,20 @@ import { drawAfterimages, drawWinds, drawSlashes, drawRings, drawParticles, draw
 import { drawTelegraphs, drawHazards } from './drawHazards.js';
 import { drawScreen, drawOverheadHp } from './drawHud.js';
 import { drawSpin, jumpLift, drawRoll, drawGear, drawPointer, drawAim, drawProjectiles, drawHurtFlash, drawPlayer } from './drawPlayer.js';
+import { PixelArt } from '../pixel/PixelArt.js';
+import { drawHeroPx, drawFxSprites } from '../pixel/drawPixel.js';
 
 const lerpPos = (prev, pos, a) => ({ x: prev.x + (pos.x - prev.x) * a, y: prev.y + (pos.y - prev.y) * a });
 
 export class Renderer {
-  constructor(canvas, config) {
+  // alpha: a see-through canvas (the pixel renderer draws its screen overlay on it)
+  constructor(canvas, config, { alpha = false } = {}) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.ctx = canvas.getContext('2d', { alpha });
     this.config = config;
     this.cssW = 1; this.cssH = 1; this.dpr = 1;
     this.cam = { x: 0, y: 0 };
+    this.px = new PixelArt('assets/images/px/', BUILD); // pixel-art sheets; shapes stand in until (or where no) sheet is loaded
   }
   // an enemy's colour and shape (config.look.enemies)
   lookOf(e) { return this.config.look.enemies.types[e.type] || {}; }
@@ -54,6 +58,7 @@ export class Renderer {
     const cam = this.cameraPos(game, alpha);
     this.cam = cam;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false; // pixel art stays sharp
     ctx.fillStyle = this.colors.bg;
     ctx.fillRect(0, 0, this.cssW, this.cssH);
 
@@ -72,8 +77,13 @@ export class Renderer {
     ctx.fillText(`build ${BUILD}`, 6, this.cssH - 4);
   }
 
-  // hook points extended by later tasks
+  // the world in two halves: the pixel renderer puts its character sprites between them
   drawWorld(game, alpha) {
+    this.drawWorldBelow(game, alpha);
+    this.drawWorldAbove(game, alpha);
+  }
+
+  drawWorldBelow(game, alpha) {
     const fx = this.fx.effects;
     if (game.mode === 'dungeon') { drawRoomObjects(this, game.dungeon); drawLoot(this, game); }
     drawHazards(this, game.hazards);
@@ -85,7 +95,12 @@ export class Renderer {
     drawAfterimages(this, fx, game.player);
     drawWinds(this, fx);
     drawRoll(this, game, alpha);
-    drawPlayer(this, game.player, alpha, jumpLift(this, game.skills));
+    const lift = jumpLift(this, game.skills);
+    if (!drawHeroPx(this, game, alpha, lift)) drawPlayer(this, game.player, alpha, lift);
+  }
+
+  drawWorldAbove(game, alpha) {
+    const fx = this.fx.effects;
     drawHurtFlash(this, game, alpha);
     drawOverheadHp(this, game, alpha);
     drawSpin(this, game.skills, game.player, alpha);
@@ -95,6 +110,7 @@ export class Renderer {
     drawProjectiles(this, game.skills);
     drawRings(this, fx);
     drawParticles(this, fx);
+    drawFxSprites(this, fx);
     drawNumbers(this, fx);
   }
 

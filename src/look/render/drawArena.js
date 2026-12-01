@@ -1,3 +1,5 @@
+import { floorPattern } from '../pixel/drawPixel.js';
+
 // exit portal (dim ring while closed, glowing swirl once open) and treasure chest
 // equipment on the floor: a gem in the grade colour, a beam for epic and better, flying when pulled in
 export function drawLoot(rd, game) {
@@ -132,7 +134,8 @@ export function drawArena(rd, arena, cam) {
   const v = rd.viewWorld;
   ctx.fillStyle = rd.colors.wall;
   ctx.fillRect(cam.x - v.w, cam.y - v.h, v.w * 2, v.h * 2);
-  ctx.fillStyle = rd.colors.floor;
+  const tiles = floorPattern(rd); // the stone floor sheet, when loaded
+  ctx.fillStyle = tiles || rd.colors.floor;
   if (arena.cfg.circle) { // round arena: the floor is a disc
     ctx.save();
     ctx.beginPath();
@@ -152,7 +155,7 @@ export function drawArena(rd, arena, cam) {
   ctx.beginPath();
   for (let x = x0; x <= x1; x += g) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
   for (let y = y0; y <= y1; y += g) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
-  ctx.stroke();
+  if (!tiles) ctx.stroke(); // the stone tiles give the sense of motion themselves
   if (arena.cfg.circle) ctx.restore();
   for (const p of arena.pillars) {
     if (!rd.isVisible({ x: p.x + p.w / 2, y: p.y + p.h / 2 }, Math.max(p.w, p.h))) continue;

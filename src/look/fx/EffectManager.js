@@ -1,5 +1,6 @@
 import { Pool } from '../../core/Pool.js';
 import { t } from '../../i18n/index.js';
+import { dir8 } from '../pixel/PixelArt.js';
 
 
 // Pooled visual-effect state. Pure data; the Renderer draws it.
@@ -16,6 +17,7 @@ export class EffectManager {
     this.links = new Pool(() => ({ x0: 0, y0: 0, x1: 0, y1: 0, life: 0, max: 1, index: 0 }), 32);
     this.winds = new Pool(() => ({ x: 0, y: 0, angle: 0, life: 0, max: 1 }), 16);
     this.afterimages = []; // {x, y, angle, age}
+    this.sprites = [];     // {key, x, y, d, life, max}: one-shot pixel sheets (hit spark, death burst)
     this.floods = [];      // {x, y, r, dir, arc, life, max}: an orc warrior's strike floods its cone red
 
     events.on('slash', (e) => this.onSlash(e));
@@ -89,7 +91,7 @@ export class EffectManager {
   // look.hud.playerHit: how loudly a blow taken shows
   get hitCfg() { return this.config.look.hud.playerHit; }
 
-  spark(x, y, dir, n, speed, color, size, life) {
+  spark(x, y, dir, n, speed, color, size, life, kind = null) { // kind: which pixel sheet may stand in (hit, kill)
     for (let i = 0; i < n; i++) {
       const p = this.particles.acquire();
       const spread = (this.rng() * 2 - 1) * 1.1;
@@ -101,6 +103,7 @@ export class EffectManager {
       p.color = color;
       p.dust = false;
       p.a0 = 1;
+      p.kind = kind;
     }
   }
 
@@ -157,7 +160,8 @@ export class EffectManager {
 
   onHit({ damage, crit, strong, pos, dir, enemy }) {
     const color = crit ? '#ffb347' : enemy && enemy.isElite ? '#ff6a5c' : '#fff3c4';
-    this.spark(pos.x, pos.y, dir, this.fb.particles.hit, crit ? 520 : 380, color, crit ? 3.5 : 2.5, 0.25);
+    this.spark(pos.x, pos.y, dir, this.fb.particles.hit, crit ? 520 : 380, color, crit ? 3.5 : 2.5, 0.25, 'hit');
+    this.sprites.push({ key: 'spark', x: pos.x, y: pos.y, d: dir8(Math.atan2(dir.y, dir.x)), life: 0.25, max: 0.25 });
     const n = this.numbers.acquire();
     n.x = pos.x + (this.rng() * 2 - 1) * 8; n.y = pos.y - 18;
     n.value = damage; n.crit = crit; n.hurt = false; n.scale = 1;
@@ -171,8 +175,9 @@ export class EffectManager {
     }
   }
 
-  onKill({ pos, dir }) {
-    this.spark(pos.x, pos.y, dir, this.fb.particles.kill, 300, '#9aa0aa', 4, 0.5);
+  onKill({ pos, dir, enemy }) {
+    this.spark(pos.x, pos.y, dir, this.fb.particles.kill, 300, '#9aa0aa', 4, 0.5, 'kill');
+    this.sprites.push({ key: enemy && (enemy.isElite || enemy.radius > 20) ? 'burstO' : 'burstS', x: pos.x, y: pos.y, d: 0, life: 0.5, max: 0.5 });
   }
 
   onLink({ from, to, chainIndex }) {
@@ -199,6 +204,7 @@ export class EffectManager {
     });
     this.numbers.forEachActive((n) => { n.life -= dt; n.y -= 40 * dt; if (n.life <= 0) this.numbers.release(n); });
     decay(this.rings); decay(this.slashes); decay(this.links); decay(this.winds);
+    for (let i = this.sprites.length - 1; i >= 0; i--) { this.sprites[i].life -= dt; if (this.sprites[i].life <= 0) this.sprites.splice(i, 1); }
     for (let i = this.floods.length - 1; i >= 0; i--) { this.floods[i].life -= dt; if (this.floods[i].life <= 0) this.floods.splice(i, 1); }
 
     for (const a of this.afterimages) a.age += dt;
@@ -216,5 +222,6 @@ export class EffectManager {
     for (const p of [this.particles, this.numbers, this.rings, this.slashes, this.links, this.winds]) p.releaseAll();
     this.afterimages.length = 0;
     this.floods.length = 0;
+    this.sprites.length = 0;
   }
 }

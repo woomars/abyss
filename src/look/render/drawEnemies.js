@@ -1,4 +1,5 @@
 import { drawBossBody } from './drawBoss.js';
+import { drawEnemyPx, drawStarsPx } from '../pixel/drawPixel.js';
 
 export function drawEnemies(rd, game, alpha) {
   const ctx = rd.ctx, mgr = game.enemies, pp = game.player.pos;
@@ -29,7 +30,9 @@ export function drawEnemies(rd, game, alpha) {
     ctx.fillStyle = fill;
     ctx.lineWidth = e.isElite || e.mods.enhanced ? 3 : 2;
     ctx.strokeStyle = e.mods.enhanced ? '#ffcf5a' : e.isElite ? '#e0a050' : e.mods.minion ? '#c8443a' : '#2b2e36'; // minion: red rim
-    if (ai === 'archer') {
+    if (drawEnemyPx(rd, game, e, x + wob, y, flash)) {
+      // drawn from its sheet
+    } else if (ai === 'archer') {
       const ang = Math.atan2(pp.y - y, pp.x - x);
       ctx.save();
       ctx.translate(x + wob, y);
@@ -132,7 +135,7 @@ export function drawEnemies(rd, game, alpha) {
       ctx.stroke();
     }
     // stunned: little stars circling over the head
-    if (e.stunTime > 0 && !e.dying) {
+    if (e.stunTime > 0 && !e.dying && !drawStarsPx(rd, x, y - r * 1.25)) {
       const t = performance.now() / 160;
       ctx.fillStyle = '#ffe08a';
       for (let i = 0; i < 3; i++) {

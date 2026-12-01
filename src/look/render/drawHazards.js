@@ -1,5 +1,5 @@
 import { telegraphStyle } from './telegraph.js';
-import { telegraphPx, hazardSheet, hazardPx } from '../pixel/drawPixel.js';
+import { telegraphPx, hazardSheet, hazardPx, projectilePx } from '../pixel/drawPixel.js';
 
 // monotone-chain convex hull of [x, y] points
 function convexHull(pts) {
@@ -87,6 +87,7 @@ export function drawHazards(rd, hz) {
   const ctx = rd.ctx;
   for (const h of hz.list) {
     if (!rd.isVisible(h, (h.radius || h.maxRadius || 20) + 20)) continue;
+    if (h.kind === 'arrow' && rd.px && projectilePx(rd, h)) continue; // the pixel sheet (fx-projectile)
     if (h.kind === 'arrow' && h.style === 'bolt') { // boss shot: glowing orb with a short tail
       ctx.strokeStyle = 'rgba(255,140,90,0.5)';
       ctx.lineWidth = h.radius * 1.2;

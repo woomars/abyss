@@ -131,6 +131,17 @@ export function drawFxSprites(rd, fx) {
   }
 }
 
+// an enemy projectile (fx-projectile: arrow, dagger, bolt) in 16 directions; false when its sheet is not in
+export function projectilePx(rd, h) {
+  const key = h.style === 'bolt' ? 'bolt' : h.style === 'dagger' ? 'dagger' : 'arrow';
+  const s = rd.px.get(key);
+  if (!s) return false;
+  const d = ((Math.round(Math.atan2(h.dir.y, h.dir.x) / (Math.PI / 8)) % 16) + 16) % 16;
+  const l = s.a.anims[`d${d}`];
+  rd.px.frame(rd.ctx, s.a, s.img, loop(l, 12, performance.now() / 1000), h.x, h.y, false, key === 'bolt' ? (h.radius || 8) / 8 : 1); // bolts come in sizes
+  return true;
+}
+
 // which particle kinds a sheet replaces
 const PARTICLE_SHEET = { hit: 'spark', kill: 'burstS' };
 export const particleCovered = (rd, p) => !!p.kind && !!rd.px.get(PARTICLE_SHEET[p.kind]);

@@ -10,6 +10,8 @@
   "hitStopScale": 0,
   "_comboWindow": "이 시간(초) 안에 다음 타격이 없으면 콤보가 끊긴다",
   "comboWindow": 0.8,
+  "_comboSameTargetMax": "같은 적을 연달아 칠 때 오르는 콤보 최대 수 (다른 적을 치면 다시 오름)",
+  "comboSameTargetMax": 2,
   "_jumpComboExtra": "점프하면 콤보 판정 시간이 (체공 시간 + 이 값)초 늘어난다",
   "jumpComboExtra": 0.1
 }

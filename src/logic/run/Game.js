@@ -852,7 +852,7 @@ export class Game {
 
   onHit(h) {
     const kind = h.crit ? 'crit' : h.strong ? 'strong' : 'normal';
-    this.combo.hit();
+    this.combo.hit(h.enemy);
     if (!h.noStop) this.hitStop.trigger(kind); // a spin blade passing through a crowd does not stop on each one
   }
 

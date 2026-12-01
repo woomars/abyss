@@ -52,7 +52,7 @@ export function appear(e, game, to) {
 
 function shoot(e, game, dir, p) {
   const off = e.radius + e.root.ai.bossCore.shootOffset;
-  game.hazards.arrow({ x: e.pos.x + dir.x * off, y: e.pos.y + dir.y * off, dir: { x: dir.x, y: dir.y }, speed: p.speed, radius: p.radius, damage: p.damage * e.mods.attack, range: p.range, style: p.style || 'bolt', home: (p.home || 0) * e.ai.k, homeTime: p.homeTime || 0 });
+  game.hazards.arrow({ x: e.pos.x + dir.x * off, y: e.pos.y + dir.y * off, dir: { x: dir.x, y: dir.y }, speed: p.speed, radius: p.radius, damage: p.damage * e.mods.attack, range: p.range, style: p.style || 'bolt', home: (p.home || 0) * e.ai.k, homeTime: p.homeTime || 0, shooter: e.cloneOf ? e.cloneOf.type || null : e.type });
 }
 
 // a string of straight moves/shots: do one, mark the next lane at the player, wait, do it again

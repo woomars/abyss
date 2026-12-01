@@ -131,14 +131,19 @@ export function drawFxSprites(rd, fx) {
   }
 }
 
-// an enemy projectile (fx-projectile: arrow, dagger, bolt) in 16 directions; false when its sheet is not in
+// an enemy projectile (fx-projectile: arrow, dagger, bolt, or the shooting boss's own sheet from
+// look/enemies.json types.<boss>.projectile) in 16 directions; false when its sheet is not in
 export function projectilePx(rd, h) {
-  const key = h.style === 'bolt' ? 'bolt' : h.style === 'dagger' ? 'dagger' : 'arrow';
+  const own = h.shooter && rd.config.look.enemies.types[h.shooter];
+  const key = (own && own.projectile) || (h.style === 'bolt' ? 'bolt' : h.style === 'dagger' ? 'dagger' : 'arrow');
   const s = rd.px.get(key);
   if (!s) return false;
+  // drawn for a hit circle of radius R0 (arrow head 6, dagger sweep 7, bolt orb 8): scaled to this one's radius,
+  // so what shows is what hits
+  const R0 = key === 'dagger' ? 7 : key.startsWith('bolt') ? 8 : 6, t = performance.now() / 1000;
+  if (key === 'dagger') { rd.px.frame(rd.ctx, s.a, s.img, loop(s.a.anims.spin, 20, t), h.x, h.y, false, (h.radius || R0) / R0); return true; }
   const d = ((Math.round(Math.atan2(h.dir.y, h.dir.x) / (Math.PI / 8)) % 16) + 16) % 16;
-  const l = s.a.anims[`d${d}`];
-  rd.px.frame(rd.ctx, s.a, s.img, loop(l, 12, performance.now() / 1000), h.x, h.y, false, key === 'bolt' ? (h.radius || 8) / 8 : 1); // bolts come in sizes
+  rd.px.frame(rd.ctx, s.a, s.img, loop(s.a.anims[`d${d}`], 12, t), h.x, h.y, false, (h.radius || R0) / R0);
   return true;
 }
 

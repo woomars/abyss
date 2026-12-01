@@ -1,6 +1,6 @@
 {
   "_설명": "적·보스의 색과 모양, 맞은 적의 번쩍임·밀림 (그림 전용). 체력·공격 같은 규칙 값은 rules/enemies.json. '_' 로 시작하는 칸은 설명이다.",
-  "_types": "적 종류별 color(몸 색)와 shape(보스 몸 모양: horned 기본, robed, hooded, cloaked, golem, knight, crowned)",
+  "_types": "적 종류별 color(몸 색)와 shape(보스 몸 모양: horned 기본, robed, hooded, cloaked, golem, knight, crowned), projectile(보스가 쏘는 것의 픽셀 시트: fx-projectile 의 boltEmber 등, 없으면 기본 마력탄·화살)",
   "types": {
     "soldier": {
       "color": "#8a8f98"
@@ -30,18 +30,22 @@
       "color": "#a8a08a"
     },
     "hexWitch": {
+      "projectile": "boltHex",
       "shape": "robed",
       "color": "#6a3a8a"
     },
     "emberAdept": {
+      "projectile": "boltEmber",
       "shape": "robed",
       "color": "#c0582a"
     },
     "goblinChief": {
+      "projectile": "arrowGoblin",
       "shape": "hooded",
       "color": "#5a7a3a"
     },
     "bogStalker": {
+      "projectile": "arrowBog",
       "shape": "hooded",
       "color": "#3a6a5a"
     },
@@ -62,18 +66,22 @@
       "color": "#8a1f2a"
     },
     "frostSeer": {
+      "projectile": "boltFrost",
       "shape": "robed",
       "color": "#5aa0c8"
     },
     "voidMagus": {
+      "projectile": "boltVoid",
       "shape": "robed",
       "color": "#3a2a5a"
     },
     "deadeye": {
+      "projectile": "arrowBone",
       "shape": "hooded",
       "color": "#c8c0a8"
     },
     "thornArcher": {
+      "projectile": "arrowThorn",
       "shape": "hooded",
       "color": "#4a7a2a"
     },
@@ -90,18 +98,22 @@
       "color": "#2a2a3a"
     },
     "starEater": {
+      "projectile": "boltStar",
       "shape": "robed",
       "color": "#2a3a7a"
     },
     "dreamWeaver": {
+      "projectile": "boltDream",
       "shape": "robed",
       "color": "#5a2a6a"
     },
     "stormMarksman": {
+      "projectile": "arrowStorm",
       "shape": "hooded",
       "color": "#4a6a9a"
     },
     "shadeHunter": {
+      "projectile": "arrowShade",
       "shape": "hooded",
       "color": "#1f1f2a"
     },

@@ -14,9 +14,10 @@ export class Hazards {
   clear() { this.list.length = 0; }
 
   // style: 'arrow' (archers) or 'bolt' (boss magic and shots) — same flight, different look
-  // home: turn rate (rad/s) toward the player for the first homeTime seconds
-  arrow({ x, y, dir, speed, radius, damage, range, style = 'arrow', home = 0, homeTime = 0 }) {
-    this.list.push({ kind: 'arrow', x, y, dir: { x: dir.x, y: dir.y }, speed, radius, damage, range, traveled: 0, t: 0, style, home, homeTime });
+  // home: turn rate (rad/s) toward the player for the first homeTime seconds. shooter: the boss type that fired
+  // it (only the look uses it: each boss's own colours)
+  arrow({ x, y, dir, speed, radius, damage, range, style = 'arrow', home = 0, homeTime = 0, shooter = null }) {
+    this.list.push({ kind: 'arrow', x, y, dir: { x: dir.x, y: dir.y }, speed, radius, damage, range, traveled: 0, t: 0, style, home, homeTime, shooter });
   }
 
   // follow: the circle tracks the player until lockAt, then stays put for the rest of its warning

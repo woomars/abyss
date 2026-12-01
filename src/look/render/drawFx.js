@@ -1,13 +1,14 @@
 import { t } from '../../i18n/index.js';
-import { drawSlashPx, particleCovered, drawNumberPx, windPx, linkPx, ringPx, floodPx } from '../pixel/drawPixel.js';
+import { drawSlashPx, particleCovered, drawNumberPx, windPx, linkPx, ringPx, floodPx, ghostPx } from '../pixel/drawPixel.js';
 
-export function drawAfterimages(rd, fx, player) {
+export function drawAfterimages(rd, fx, player, game) {
   const ctx = rd.ctx;
   const r = player.radius;
   const n = fx.afterimages.length;
   for (let i = 0; i < n; i++) {
     const a = fx.afterimages[i];
     const k = (i + 1) / (n + 1) * Math.max(0, 1 - a.age / 0.12);
+    if (game && ghostPx(rd, game, a, 0.7 * k)) continue; // the hero's dash pose in gold pixels
     ctx.save();
     ctx.translate(a.x, a.y);
     ctx.rotate(a.angle);

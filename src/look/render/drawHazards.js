@@ -1,5 +1,5 @@
 import { telegraphStyle } from './telegraph.js';
-import { telegraphPx, pixelHazard, hazardPx, projectilePx, annulusPx, linePx, beamPx, shockPx } from '../pixel/drawPixel.js';
+import { telegraphPx, pixelHazard, hazardPx, projectilePx, annulusPx, linePx, beamPx, shockPx, poolPx, tellPx } from '../pixel/drawPixel.js';
 
 // monotone-chain convex hull of [x, y] points
 function convexHull(pts) {
@@ -130,6 +130,7 @@ export function drawHazards(rd, hz) {
     if (h.kind === 'pool') {
       const on = h.t >= h.delay, curse = h.style === 'curse';
       const fadeOut = on ? Math.min(1, (h.delay + h.duration - h.t) / 0.4) : Math.min(1, h.t / Math.max(0.01, h.delay));
+      if (poolPx(rd, h, on, fadeOut, performance.now() / 1000)) continue; // drawn as pixels
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
       ctx.fillStyle = curse ? `rgba(150,60,200,${(on ? 0.28 : 0.1) * fadeOut})` : `rgba(120,40,20,${(on ? 0.4 : 0.12) * fadeOut})`;
@@ -206,7 +207,7 @@ export function drawHazards(rd, hz) {
         }
       };
       if (h.tell) { // a warning shape that does no harm itself (spiral glow, fan arc)
-        if (!flash) {
+        if (!flash && !tellPx(rd, h, k)) {
           path();
           ctx.setLineDash([8, 6]);
           ctx.strokeStyle = `rgba(255,150,90,${0.4 + 0.5 * k})`;

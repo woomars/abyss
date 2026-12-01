@@ -54,14 +54,7 @@ export function drawHeroPx(rd, game, alpha, lift) {
   const feet = y + p.radius * FEET, k = lift ? lift.s : 1, fy = feet - (lift ? lift.z : 0);
   if (!lift) shadow(rd, 'shadow', x, feet);
   const worn = game.loadout ? game.loadout.slots : {};
-  const gear = { helm: worn.helm, armor: worn.armor, boots: worn.boots, shield: worn.gloves };
-  const sheet = (part) => {
-    if (part === 'body' || part === 'head') return im[part];
-    const it = part === 'sword' ? worn.weapon : gear[part];
-    if (!it) return part === 'sword' ? im.sword.base : null;
-    const g = DOLL_GRADE(it.grade), byShape = it.shape && im.shapes && im.shapes[part] && im.shapes[part][it.shape];
-    return (byShape && byShape[g]) || im[part][g]; // an unknown shape: the part's first shape
-  };
+  const sheet = (part) => heroSheet(im, worn, part);
   const blink = p.invuln > 0 && Math.floor(p.invuln * 20) % 2 === 0;
   if (blink) ctx.globalAlpha = 0.45;
   for (const layer of a.order) {
@@ -71,6 +64,53 @@ export function drawHeroPx(rd, game, alpha, lift) {
     if (img) rd.px.frame(ctx, a, img, n, x, fy, f.flip, k);
   }
   ctx.globalAlpha = 1;
+  return true;
+}
+
+// the sheet for a doll layer: body and head, else the worn item's shape (item.shape) and grade material
+const GEAR = { helm: 'helm', armor: 'armor', boots: 'boots', shield: 'gloves', sword: 'weapon' };
+function heroSheet(im, worn, part) {
+  if (part === 'body' || part === 'head') return im[part];
+  const it = worn[GEAR[part]];
+  if (!it) return part === 'sword' ? im.sword.base : null;
+  const g = DOLL_GRADE(it.grade), byShape = it.shape && im.shapes && im.shapes[part] && im.shapes[part][it.shape];
+  return (byShape && byShape[g]) || im[part][g]; // an unknown shape: the part's first shape
+}
+
+// a dash afterimage at g {x, y, angle}: the hero's dash pose with everything worn, as one flat gold shape
+const GHOSTS = new Map();
+let GID = 0;
+const gid = (img) => img.__gid || (img.__gid = ++GID);
+export function ghostPx(rd, game, g, k) {
+  const doll = rd.px && rd.px.doll;
+  if (!doll || !ready(doll.imgs.body) || typeof document === 'undefined') return false;
+  const a = doll.a, f = face(g.angle), n = a.anims['dash_' + f.d][0], worn = game.loadout ? game.loadout.slots : {};
+  const imgs = [];
+  for (const layer of a.order) {
+    const [part, side] = layer.split(':');
+    if (side && (a.front[part][n] ? 'front' : 'back') !== side) continue;
+    const img = heroSheet(doll.imgs, worn, part);
+    if (img && ready(img)) imgs.push(img);
+  }
+  const id = n + '|' + imgs.map(gid).join(',');
+  let cv = GHOSTS.get(id);
+  if (!cv) {
+    if (GHOSTS.size > 40) GHOSTS.clear();
+    cv = document.createElement('canvas'); cv.width = a.w; cv.height = a.h;
+    const c = cv.getContext('2d'), sx = (n % a.cols) * a.w, sy = Math.floor(n / a.cols) * a.h;
+    for (const img of imgs) c.drawImage(img, sx, sy, a.w, a.h, 0, 0, a.w, a.h);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = '#f0d48a';
+    c.fillRect(0, 0, a.w, a.h);
+    GHOSTS.set(id, cv);
+  }
+  const ctx = rd.ctx, u = WORLD / a.res, ga = ctx.globalAlpha;
+  ctx.save();
+  ctx.globalAlpha = ga * k;
+  ctx.translate(g.x, g.y + game.player.radius * FEET);
+  if (f.flip) ctx.scale(-1, 1);
+  ctx.drawImage(cv, -a.ax * u, -a.ay * u, a.w * u, a.h * u);
+  ctx.restore();
   return true;
 }
 
@@ -513,4 +553,95 @@ export function ashPx(rd, f, t) {
     if (e > 0.94) return [...FIRE_C.tip, 0.55]; // an ember
     return k > 0.6 ? [...FIRE_C.base, 0.38 + 0.12 * (e > 0.6)] : [...FIRE_C.deep, 0.28 + 0.1 * k + 0.06 * (e > 0.7)];
   }), f.x, f.y);
+}
+
+// a skill's aim: a dotted straight line from beside the hero (x0, y0) to its reach (ex, ey), an arrowhead there
+export function aimPx(rd, x0, y0, ex, ey) {
+  if (typeof document === 'undefined') return false;
+  const ang = Math.atan2(ey - y0, ex - x0);
+  curveDots(rd, x0, y0, (x0 + ex) / 2, (y0 + ey) / 2, ex, ey, 1, [5, 3], () => [159, 216, 255, 0.8]);
+  headPx(rd, ex + Math.cos(ang) * 10, ey + Math.sin(ang) * 10, ang, 22, 10, rgbaQ(159, 216, 255, 0.9));
+  return true;
+}
+
+// an enemy pool on the floor (h.style 'curse' violet, else the boss's rust-red fire crack), see-through fade: before it bites a
+// faint disc under a dotted edge; then a murky pool, mottled, darker inside, with bubbles that swell and pop over
+// 4 frames (6 a second); the curse also has motes winking
+const POOL_C = {
+  crack: { deep: [92, 28, 14], mid: [150, 52, 22], edge: [255, 110, 60], hi: [255, 176, 120] },
+  curse: { deep: [64, 22, 96], mid: [128, 58, 186], edge: [200, 120, 255], hi: [236, 204, 255] },
+};
+export function poolPx(rd, h, on, fade, t) {
+  if (typeof document === 'undefined') return false;
+  const curse = h.style === 'curse', C = POOL_C[curse ? 'curse' : 'crack'], ctx = rd.ctx, ga = ctx.globalAlpha;
+  ctx.globalAlpha = ga * Math.max(0, fade);
+  if (!on) { discPx(rd, h.x, h.y, h.radius, [...C.mid, 0.14], [...C.edge, 0.6], true); ctx.globalAlpha = ga; return true; }
+  const R = h.radius / WORLD + 0.35, fr = (Math.floor(t * 6) + Math.floor(Math.abs(h.x * 0.37))) % 4;
+  blit(rd, mask(['pool', curse ? 1 : 0, Math.round(R * 2), fr].join('|'), [-R, R, -R, R], (px, py) => Math.hypot(px, py) <= R, (px, py, e) => {
+    if (e) return [...C.edge, 0.75];
+    const gx = Math.floor(px), gy = Math.floor(py), cx = Math.floor((gx + 50) / 5), cy = Math.floor((gy + 50) / 5), hb = hash(cx, cy, curse ? 7 : 3);
+    if (hb > 0.72 && Math.hypot(cx * 5 - 50 + 2.5, cy * 5 - 50 + 2.5) < R - 2.5) { // a bubble in this 5-pixel cell
+      const ph = (fr + Math.floor(hb * 40)) % 4, bx = cx * 5 - 50 + 2, by = cy * 5 - 50 + 2, dx = gx - bx, dy = gy - by;
+      if (ph === 3) { if (Math.abs(dx) === 1 && Math.abs(dy) === 1) return [...C.hi, 0.6]; } // pop: four specks
+      else if (ph === 0) { if (dx === 0 && dy === 0) return [...C.mid, 0.8]; } // a bead
+      else if (dx >= 0 && dy >= 0 && dx <= ph && dy <= ph && !(ph === 2 && dx !== 1 && dy !== 1)) return dx === 0 && dy === 0 && ph === 1 || dx === 1 && dy === 0 && ph === 2 ? [...C.hi, 0.85] : [...C.mid, 0.8]; // swelling, a gleam on top
+    }
+    if (curse && hash(gx, gy, fr + 11) > 0.975) return [...C.hi, 0.6];
+    const k = Math.hypot(px, py) / R, n = hash(Math.floor(px / 2), Math.floor(py / 2), curse ? 5 : 2);
+    if (k > 0.82) return [...C.mid, 0.5];
+    return n > 0.7 ? [...C.mid, 0.42] : [...C.deep, 0.42];
+  }), h.x, h.y);
+  ctx.globalAlpha = ga;
+  return true;
+}
+
+// an allied wraith (망령 군주의 왕관) at (x, y), the middle of its head: a pale blue ghost with dark eyes and a
+// ragged hem waving over 4 frames (8 a second)
+export function wraithPx(rd, x, y, t) {
+  const fr = (Math.floor(t * 8) + Math.floor(Math.abs(x * 0.37))) % 4, hem = (px) => 6 + Math.sin(px * 1.3 + fr * Math.PI / 2) * 1.2;
+  return blit(rd, mask(['wr', fr].join('|'), [-7, 7, -7, 9], (px, py) => (py < 0 ? Math.hypot(px, py) <= 5.6 : Math.abs(px) <= 5.6 - py * 0.25 && py <= hem(px)),
+    (px, py, e) => {
+      if (Math.abs(Math.abs(px) - 2) < 0.6 && py > -1.8 && py < 0.6) return [28, 48, 92, 0.95]; // eyes
+      if (Math.abs(px) < 0.6 && py > 1.4 && py < 2.6) return [60, 100, 150, 0.7]; // a small round mouth
+      if (e) return [224, 244, 255, py > 3 ? 0.6 : 0.95];
+      return [159, 216, 255, py > 3 ? 0.45 : py > 0 ? 0.75 : 0.9];
+    }), Math.round(x / WORLD) * WORLD, Math.round(y / WORLD) * WORLD);
+}
+
+// an archer's aim (320 long from x, y along d): faint dashes brightening while it tracks, a solid red line once locked
+export function archerAimPx(rd, x, y, d, k, locked) {
+  if (typeof document === 'undefined') return false;
+  const ex = x + d.x * 320, ey = y + d.y * 320, c = locked ? [255, 80, 60, 0.85] : [255, 140, 90, q(0.25 + 0.35 * k)];
+  return curveDots(rd, x, y, (x + ex) / 2, (y + ey) / 2, ex, ey, 1, locked ? null : [2, 3], () => c);
+}
+
+// a warning shape that does no harm itself (h.tell circle or cone: spiral glow, fan arc): a dotted edge that
+// brightens; the canvas is at its centre
+export function tellPx(rd, h, k) {
+  const cone = h.kind === 'cone', ks = Math.round(k * 8), R = h.radius / WORLD + 0.35, a = cone ? (angStep(Math.atan2(h.dir.y, h.dir.x)) * Math.PI) / 64 : 0;
+  const half = cone ? (h.arcDeg * Math.PI) / 360 : Math.PI, al = q(0.4 + 0.5 * ks / 8);
+  return blit(rd, mask(['tell', cone ? angStep(a) : -1, cone ? Math.round(h.arcDeg) : 360, Math.round(R * 2), ks].join('|'), [-R, R, -R, R], (px, py) => {
+    const d = Math.hypot(px, py);
+    return d <= R && (!cone || d < 0.8 || wrap(Math.atan2(py, px) - a) <= half);
+  }, (px, py, e) => {
+    if (!e) return null;
+    const d = Math.hypot(px, py), rim = d > R - 1.2;
+    return Math.floor(rim ? (Math.atan2(py, px) + Math.PI) * R / 3 : d / 3) % 2 === 0 ? [255, 150, 90, al] : null;
+  }), 0, 0);
+}
+
+// an angry enemy's riposte cone (from x, y along ang, reach long): faint while it arms, its edge pulsing (pulse 0..1)
+export function ripostePx(rd, x, y, ang, reach, arcDeg, faint, pulse) {
+  const as = angStep(ang), a = (as * Math.PI) / 64, R = reach / WORLD + 0.35, half = (arcDeg * Math.PI) / 360, ps = Math.round(pulse * 4);
+  return blit(rd, mask(['rip', as, Math.round(arcDeg), Math.round(R * 2), faint ? 1 : 0, ps].join('|'), [-R, R, -R, R], (px, py) => {
+    const d = Math.hypot(px, py);
+    return d <= R && (d < 0.8 || wrap(Math.atan2(py, px) - a) <= half);
+  }, (px, py, e) => (e ? [255, 70, 50, 0.35 + 0.35 * ps / 4] : [255, 60, 40, faint ? 0.08 : 0.2])), x, y);
+}
+
+// a buff shaman's blessing underfoot: a green ring flattened to an ellipse rx by ry (world)
+export function blessPx(rd, x, y, rx, ry) {
+  const RX = rx / WORLD + 0.35, RY = ry / WORLD + 0.35;
+  return blit(rd, mask(['bless', Math.round(RX * 2), Math.round(RY * 2)].join('|'), [-RX, RX, -RY, RY], (px, py) => (px * px) / (RX * RX) + (py * py) / (RY * RY) <= 1,
+    (px, py, e) => (e ? [125, 255, 160, 0.75] : [125, 255, 160, 0.08])), x, y);
 }

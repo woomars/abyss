@@ -1,5 +1,5 @@
 import { nearestOffscreen } from '../../logic/world/pointer.js';
-import { spinPx, wavePx, jumpAimPx, waveAimPx, jumpAirPx, ashPx, discPx } from '../pixel/drawPixel.js';
+import { spinPx, wavePx, jumpAimPx, waveAimPx, jumpAirPx, ashPx, discPx, wraithPx, aimPx } from '../pixel/drawPixel.js';
 
 // spinning blade: bright edge at the current angle with a fading trail behind it (clockwise)
 export function drawSpin(rd, skills, player, alpha) {
@@ -97,6 +97,7 @@ export function drawGear(rd, game) {
   for (const a of game.allies || []) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, a.t) * 0.8;
+    if (wraithPx(rd, a.x, a.y - 4 + Math.sin(now / 200 + a.x) * 3, now / 1000)) { ctx.restore(); continue; } // drawn as pixels
     ctx.beginPath();
     ctx.arc(a.x, a.y - 4 + Math.sin(now / 200 + a.x) * 3, 13, Math.PI, 0);
     ctx.lineTo(a.x + 13, a.y + 10); ctx.lineTo(a.x - 13, a.y + 10); ctx.closePath();
@@ -151,6 +152,7 @@ export function drawAim(rd, skills, player, alpha) {
   const { x, y } = rd.lerpPos(player.prevPos, player.pos, alpha);
   if (skills.cfg.slots[a.slot] === 'bladeWave' && skills.waveWidth) { drawWaveAim(rd, skills, def, x, y, ux, uy); return; }
   const ex = x + ux * reach, ey = y + uy * reach;
+  if (aimPx(rd, x + ux * 20, y + uy * 20, ex, ey)) return; // drawn as pixels
   const ctx = rd.ctx;
   ctx.save();
   ctx.setLineDash([14, 10]);

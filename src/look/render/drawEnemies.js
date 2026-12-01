@@ -1,5 +1,5 @@
 import { drawBossBody } from './drawBoss.js';
-import { drawEnemyPx, drawStarsPx } from '../pixel/drawPixel.js';
+import { drawEnemyPx, drawStarsPx, archerAimPx, ripostePx, blessPx, discPx } from '../pixel/drawPixel.js';
 
 export function drawEnemies(rd, game, alpha) {
   const ctx = rd.ctx, mgr = game.enemies, pp = game.player.pos;
@@ -114,18 +114,18 @@ export function drawEnemies(rd, game, alpha) {
       ctx.fillRect(x - size / 2 + wob, y - size / 2, size, size);
       ctx.strokeRect(x - size / 2 + wob, y - size / 2, size, size);
     }
-    if (e.sbuff && !e.dying) { // a buff shaman's blessing: a green glow underfoot
+    if (e.sbuff && !e.dying && blessPx(rd, x, y + r * 0.6, r * 1.1, r * 0.45)) { /* drawn as pixels */ } else if (e.sbuff && !e.dying) { // a buff shaman's blessing: a green glow underfoot
       ctx.beginPath(); ctx.ellipse(x, y + r * 0.6, r * 1.1, r * 0.45, 0, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(125,255,160,0.75)'; ctx.lineWidth = 2; ctx.stroke();
     }
-    if (e.bubble && !e.dying) { // a shaman's bubble: one blow stopped
+    if (e.bubble && !e.dying && discPx(rd, x, y, r * 1.45, [190, 150, 255, 0.12], [190, 150, 255, 0.8])) { /* drawn as pixels */ } else if (e.bubble && !e.dying) { // a shaman's bubble: one blow stopped
       ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(190,150,255,0.8)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = 'rgba(190,150,255,0.12)'; ctx.fill();
     }
     ctx.globalAlpha = 1;
     // archer aim line: thin while tracking, bright once locked
-    if (ai === 'archer' && e.ai.aim > 0 && !e.dying) {
+    if (ai === 'archer' && e.ai.aim > 0 && !e.dying && !archerAimPx(rd, x, y, e.ai.aimDir, 1 - e.ai.aim / e.tcfg.windup, e.ai.aim <= e.tcfg.windup * 0.4)) {
       const k = 1 - e.ai.aim / e.tcfg.windup, locked = e.ai.aim <= e.tcfg.windup * 0.4;
       ctx.strokeStyle = locked ? 'rgba(255,80,60,0.85)' : `rgba(255,140,90,${0.25 + 0.35 * k})`;
       ctx.lineWidth = locked ? 2.5 : 1.5;
@@ -152,15 +152,20 @@ export function drawEnemies(rd, game, alpha) {
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 70);
       if (e.riposteDir) { // only the cone it strikes into (aimed at the hero a moment after the blow; fainter until armed)
         const d = Math.atan2(e.riposteDir.y, e.riposteDir.x), half = (e.riposteArc * Math.PI) / 360;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.arc(x, y, reach, d - half, d + half);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(255,60,40,${(e.riposteArm > 0 ? 0.08 : 0.2) * fade})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(255,70,50,${(0.35 + 0.35 * pulse) * fade})`;
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.globalAlpha = fade;
+        const px = ripostePx(rd, x, y, d, reach, e.riposteArc, e.riposteArm > 0, pulse);
+        ctx.globalAlpha = 1;
+        if (!px) { // else drawn as pixels
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.arc(x, y, reach, d - half, d + half);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(255,60,40,${(e.riposteArm > 0 ? 0.08 : 0.2) * fade})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(255,70,50,${(0.35 + 0.35 * pulse) * fade})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
       }
     }
     if ((e.isElite || e.mods.enhanced) && !e.isBoss && !e.dying && e.hp < e.maxHp) {

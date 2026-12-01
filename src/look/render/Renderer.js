@@ -92,7 +92,7 @@ export class Renderer {
     drawEnemies(this, game, alpha);
     if (game.founderDeath) drawFounderDeath(this, game);
     drawTelegraphs(this, game, alpha);
-    drawAfterimages(this, fx, game.player);
+    drawAfterimages(this, fx, game.player, game);
     drawWinds(this, fx);
     drawRoll(this, game, alpha);
     const lift = jumpLift(this, game.skills);

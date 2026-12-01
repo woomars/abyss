@@ -1,5 +1,5 @@
 import { telegraphStyle } from './telegraph.js';
-import { telegraphPx, hazardSheet, hazardPx, projectilePx } from '../pixel/drawPixel.js';
+import { telegraphPx, pixelHazard, hazardPx, projectilePx, annulusPx, linePx, beamPx, shockPx } from '../pixel/drawPixel.js';
 
 // monotone-chain convex hull of [x, y] points
 function convexHull(pts) {
@@ -46,7 +46,7 @@ export function drawTelegraphs(rd, game, alpha) {
     const reach = e.radius + (e.tcfg.attackRange || 0) + 16 + (e.lunge || 0);
     const total = e.windupMax || e.tcfg.attackWindup || 0.2;
     const k = 1 - e.windupTime / total, st = telegraphStyle(k, total - e.windupTime, rd.config.look.render.telegraphFlash);
-    if (telegraphPx(rd, e, x, y, reach, k, st)) continue; // the mask sheet, when there is one of this width
+    if (telegraphPx(rd, e, x, y, reach, k, st)) continue; // drawn as pixels
     const d = e.windupDir, a0 = d ? Math.atan2(d.y, d.x) : 0, half = d ? (e.meleeArc * Math.PI) / 360 : Math.PI;
     const pie = (r) => { ctx.beginPath(); if (d) ctx.moveTo(x, y); ctx.arc(x, y, r, a0 - half, a0 + half); if (d) ctx.closePath(); }; // the swing's cone
     pie(reach * k);
@@ -62,7 +62,7 @@ export function drawTelegraphs(rd, game, alpha) {
   }
   const hz = game.hazards;
   for (const h of hz.list) {
-    if ((h.kind !== 'circle' && h.kind !== 'cone') || h.tell || h.done || (hazardSheet(h) && rd.px.get(hazardSheet(h)))) continue; // (a sheet draws its own edge)
+    if ((h.kind !== 'circle' && h.kind !== 'cone') || h.tell || h.done || pixelHazard(h)) continue; // (the pixel warning draws its own edge)
     if (!rd.isVisible(h, h.radius + 20)) continue;
     const st = telegraphStyle(Math.min(1, h.t / h.delay), h.t, rd.config.look.render.telegraphFlash);
     ctx.save();
@@ -146,6 +146,7 @@ export function drawHazards(rd, hz) {
       ctx.save();
       clipCover(rd, h, hz.arena);
       ctx.translate(h.x, h.y);
+      if (beamPx(rd, h, Math.min(1, h.t / h.delay), on)) { ctx.restore(); continue; } // drawn as pixels
       ctx.rotate(h.angle);
       if (!on) {
         ctx.setLineDash([12, 8]);
@@ -168,6 +169,7 @@ export function drawHazards(rd, hz) {
     if (h.kind !== 'circle') clipCover(rd, h, hz.arena);
     ctx.translate(h.x, h.y);
     if (h.kind === 'annulus') { // one ring of a sequential zone attack
+      if (annulusPx(rd, h, k, flash)) { ctx.restore(); continue; } // drawn as pixels
       const ring = () => { ctx.beginPath(); ctx.arc(0, 0, h.r1, 0, Math.PI * 2); if (h.r0 > 0) ctx.arc(0, 0, h.r0, 0, Math.PI * 2, true); };
       ring();
       ctx.fillStyle = flash ? 'rgba(255,120,80,0.5)' : `rgba(255,50,40,${0.06 + 0.16 * k})`;
@@ -176,6 +178,7 @@ export function drawHazards(rd, hz) {
       ctx.lineWidth = 2;
       ctx.stroke();
     } else if (h.kind === 'line') { // a lane: the charge path or the sniper's line
+      if (linePx(rd, h, k, flash)) { ctx.restore(); continue; } // drawn as pixels
       ctx.rotate(Math.atan2(h.dir.y, h.dir.x));
       if (h.tell) { // aim only: dashed line that brightens
         ctx.setLineDash([12, 8]);
@@ -230,6 +233,7 @@ export function drawHazards(rd, hz) {
         ctx.restore();
       }
     } else if (h.kind === 'ring') {
+      if (shockPx(rd, h, k)) { ctx.restore(); continue; } // a pixel shockwave
       if (h.t < h.delay) {
         ctx.setLineDash([10, 10]);
         ctx.strokeStyle = `rgba(255,90,60,${0.25 + 0.3 * k})`;

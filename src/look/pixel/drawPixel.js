@@ -196,67 +196,138 @@ export function drawNumberPx(rd, n, color, scale) {
   return true;
 }
 
-// ---- attack warnings from the white mask sheets (fx-telegraph): painted at run time ----
-// R: the sector radius in drawing units (art.py TG; 1 unit = 1.5 world), arc: its width in degrees
-const TG = { tgSoldier: { R: 35, arc: 90 }, tgOrc: { R: 51, arc: 120 }, tgFirstS: { R: 51, arc: 50 }, tgFirstO: { R: 67, arc: 50 } };
-const FILL = '255,60,50', EDGE = '255,70,55', FLASH = '255,235,200', HIT = '255,120,80';
+// ---- attack warnings drawn as pixels (cones, circles, zone rings, bands, beams, shockwaves): built at run
+// time on the game's own pixel grid (1 pixel = WORLD units) with their colours and see-through baked in, so they
+// are dots like the sprites and never a turned or stretched sheet. Each look is built once and kept. ----
+const FILL = [255, 60, 50], EDGE = [255, 70, 55], FLASH = [255, 235, 200], HIT = [255, 120, 80];
+const MASKS = new Map();
+const q = (v) => Math.round(v * 20) / 20; // alpha steps (cache keys)
 
-// a white mask sheet painted one colour (kept as a canvas)
-function tinted(rd, key, rgb) {
-  const s = rd.px.get(key);
-  if (!s || typeof document === 'undefined') return null;
-  const box = rd.px.tints || (rd.px.tints = {}), id = `${key}|${rgb}`;
-  if (!box[id]) {
-    const cv = document.createElement('canvas');
-    cv.width = s.img.naturalWidth; cv.height = s.img.naturalHeight;
-    const g = cv.getContext('2d');
-    g.drawImage(s.img, 0, 0);
-    g.globalCompositeOperation = 'source-in';
-    g.fillStyle = `rgb(${rgb})`;
-    g.fillRect(0, 0, cv.width, cv.height);
-    box[id] = cv;
+// a mask around the origin: box [x0, x1] x [y0, y1] in pixels; inside(x, y) for pixel centres (in pixels from the
+// origin); paint(x, y, edge) -> [r, g, b, alpha 0..1] or null. Returns { cv, x0, y0, w, h } or null (no DOM)
+function mask(id, box, inside, paint) {
+  if (typeof document === 'undefined') return null;
+  let m = MASKS.get(id);
+  if (m) return m;
+  if (MASKS.size > 300) MASKS.clear();
+  const x0 = Math.floor(box[0]) - 1, y0 = Math.floor(box[2]) - 1, w = Math.ceil(box[1]) - x0 + 2, h = Math.ceil(box[3]) - y0 + 2;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'), img = g.createImageData(w, h);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const x = x0 + i + 0.5, y = y0 + j + 0.5;
+      if (!inside(x, y)) continue;
+      const col = paint(x, y, !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1));
+      if (!col || !(col[3] > 0)) continue;
+      const o = (j * w + i) * 4;
+      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = Math.round(255 * Math.min(1, col[3]));
+    }
   }
-  return { a: s.a, img: box[id] };
+  g.putImageData(img, 0, 0);
+  m = { cv, x0, y0, w, h };
+  MASKS.set(id, m);
+  return m;
+}
+const blit = (rd, m, x, y) => { if (m) rd.ctx.drawImage(m.cv, x + m.x0 * WORLD, y + m.y0 * WORLD, m.w * WORLD, m.h * WORLD); return !!m; };
+const angStep = (a) => ((Math.round(a / (Math.PI / 64)) % 128) + 128) % 128; // 128 ways
+const wrap = (t) => Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
+
+// a cone (arc < 360) or disc of radius r facing ang: fill grown to k under a 1-pixel edge; whole: the full floor
+// faintly too; hit: the flash once it lands
+function pixelWarning(rd, x, y, ang, r, arcDeg, k, st, whole = 0, hit = false) {
+  const R = r / WORLD, full = !(arcDeg < 360), as = full ? 0 : angStep(ang), a = (as * Math.PI) / 64, half = (arcDeg * Math.PI) / 360;
+  const ks = hit ? 8 : Math.max(1, Math.min(8, Math.ceil(k * 8))), rk = R * (ks / 8) + 0.35, rr = R + 0.35;
+  const fa = q(st.fillAlpha), ea = q(st.strokeAlpha), wa = q(whole);
+  const id = ['w', Math.round(R * 2), full ? 360 : arcDeg, as, ks, fa, ea, st.flash ? 1 : 0, wa, hit ? 1 : 0].join('|');
+  const m = mask(id, [-rr, rr, -rr, rr], (px, py) => {
+    const d = Math.hypot(px, py);
+    return d <= rr && (full || d < 0.8 || wrap(Math.atan2(py, px) - a) <= half);
+  }, (px, py, edge) => {
+    if (hit) return [...HIT, 0.55];
+    if (edge) return [...(st.flash ? FLASH : EDGE), ea];
+    if (Math.hypot(px, py) <= rk) return [...FILL, Math.max(fa, wa)];
+    return wa > 0 ? [...FILL, wa] : null;
+  });
+  return blit(rd, m, x, y);
 }
 
-// one sector warning: fill grown to k (0..1) under a bright edge; hit: the flash once it lands.
-// The nearest of the 8 drawn ways, turned the last bit so the shown cone is the cone that hits.
-function sector(rd, key, x, y, ang, reach, k, st, whole = 0, hit = false) {
-  const t = TG[key], f = tinted(rd, key, hit ? HIT : FILL);
-  if (!f) return false;
-  const ctx = rd.ctx, ga = ctx.globalAlpha, d = dir8(ang), l = f.a.anims[`d${d}`], k1 = reach / (t.R * FINE_U);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(ang - (d * Math.PI) / 4);
-  ctx.globalAlpha = ga * (hit ? 0.55 : st.fillAlpha);
-  rd.px.frame(ctx, f.a, f.img, l[hit ? 8 : Math.max(1, Math.min(8, Math.ceil(k * 8)))], 0, 0, false, k1);
-  if (whole > 0) { ctx.globalAlpha = ga * whole; rd.px.frame(ctx, f.a, f.img, l[8], 0, 0, false, k1); }
-  if (!hit) {
-    const e = tinted(rd, key, st.flash ? FLASH : EDGE);
-    ctx.globalAlpha = ga * st.strokeAlpha;
-    rd.px.frame(ctx, e.a, e.img, l[0], 0, 0, false, k1);
-  }
-  ctx.restore();
-  return true;
-}
-const FINE_U = 1.5; // world units per drawing unit
-
-// a skeleton's or orc's swing being wound up (false: no sheet of that width, draw the shape)
+// a melee swing being wound up (every enemy kind; no direction yet = all round)
 export function telegraphPx(rd, e, x, y, reach, k, st) {
-  const key = e.type === 'elite' ? 'tgOrc' : e.type === 'soldier' ? 'tgSoldier' : null;
-  if (!key || !e.windupDir || TG[key].arc !== e.meleeArc) return false;
-  return sector(rd, key, x, y, Math.atan2(e.windupDir.y, e.windupDir.x), reach, k, st, e.isElite ? 0.08 + 0.12 * k : 0);
+  const d = e.windupDir;
+  return pixelWarning(rd, x, y, d ? Math.atan2(d.y, d.x) : 0, reach, d ? e.meleeArc : 360, k, st, e.isElite ? 0.08 + 0.12 * k : 0);
 }
 
-// a first strike (a cone hazard of a skeleton or orc), or null
-export function hazardSheet(h) {
-  if (h.kind !== 'cone' || h.tell || !h.owner) return null;
-  const key = h.owner.type === 'elite' ? 'tgFirstO' : h.owner.type === 'soldier' ? 'tgFirstS' : null;
-  return key && TG[key].arc === h.arcDeg ? key : null;
-}
+// cones and circles that hurt (first strikes, thrusts, bashes, boss fields) are drawn as pixels
+export function pixelHazard(h) { return (h.kind === 'cone' || h.kind === 'circle') && !h.tell && typeof document !== 'undefined'; }
 
 // its fill, edge and landing flash (the canvas is already moved to the hazard)
 export function hazardPx(rd, h, k, flash, st) {
-  const key = hazardSheet(h);
-  return !!key && sector(rd, key, 0, 0, Math.atan2(h.dir.y, h.dir.x), h.radius, k, st, 0, flash);
+  if (!pixelHazard(h)) return false;
+  return pixelWarning(rd, 0, 0, h.kind === 'cone' ? Math.atan2(h.dir.y, h.dir.x) : 0, h.radius, h.kind === 'cone' ? h.arcDeg : 360, k, st, 0, flash);
+}
+
+// one ring of a sequential zone attack (between r0 and r1); the canvas is at its centre
+export function annulusPx(rd, h, k, flash) {
+  const r0 = h.r0 / WORLD, r1 = h.r1 / WORLD + 0.35, ks = Math.round(k * 8);
+  const m = mask(['a', Math.round(r0 * 2), Math.round(r1 * 2), ks, flash ? 1 : 0].join('|'), [-r1, r1, -r1, r1],
+    (px, py) => { const d = Math.hypot(px, py); return d <= r1 && d >= r0 - 0.35; },
+    (px, py, edge) => edge ? (flash ? [255, 200, 150, 0.9] : [255, 70, 60, 0.35 + 0.45 * ks / 8]) : (flash ? [255, 120, 80, 0.5] : [255, 50, 40, 0.06 + 0.16 * ks / 8]));
+  return blit(rd, m, 0, 0);
+}
+
+// a straight band from the origin along ang, len long and wid wide: paint(u, v, edge, L) in pixels along / across
+function band(id, ang, len, wid, paint) {
+  const as = angStep(ang), a = (as * Math.PI) / 64, c = Math.cos(a), s = Math.sin(a), L = len / WORLD, W = wid / WORLD / 2 + 0.35;
+  const xs = [0, L * c - W * s, L * c + W * s, -W * s, W * s], ys = [0, L * s + W * c, L * s - W * c, W * c, -W * c];
+  return mask([id, as, Math.round(L), Math.round(W * 2)].join('|'), [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
+    (px, py) => { const u = px * c + py * s, v = -px * s + py * c; return u >= -0.35 && u <= L + 0.35 && Math.abs(v) <= W; },
+    (px, py, edge) => paint(px * c + py * s, -px * s + py * c, edge, L, W));
+}
+const dash = (u) => Math.floor(u / 7) >= 0 && ((u % 7) + 7) % 7 < 4; // 4 pixels on, 3 off
+
+// a lane (a charge path, the sniper's line): aim only = a narrow dashed band that brightens; harmful = faint
+// band with an edge, filling along its length; flash when it lands. The canvas is at its start.
+export function linePx(rd, h, k, flash) {
+  const ks = Math.round(k * 8), ang = Math.atan2(h.dir.y, h.dir.x);
+  if (h.tell) {
+    const w = Math.max(2 * WORLD, h.width * 0.35);
+    return blit(rd, band('lt' + ks, ang, h.length, w, (u) => (dash(u) ? [255, 90, 60, 0.35 + 0.5 * ks / 8] : null)), 0, 0);
+  }
+  return blit(rd, band('lh' + ks + (flash ? 'f' : ''), ang, h.length, h.width, (u, v, edge, L) => {
+    if (flash) return edge ? [255, 200, 150, 0.9] : [255, 120, 80, 0.55];
+    if (edge) return [255, 70, 60, 0.7];
+    return u <= L * ks / 8 ? [255, 60, 50, 0.12 + 0.2 * ks / 8] : [255, 50, 40, 0.1];
+  }), 0, 0);
+}
+
+// a sweeping beam: the aim a narrow dashed band, then the burning band with a bright core. The canvas is at
+// its source (not turned)
+export function beamPx(rd, h, k, on) {
+  const ks = Math.round(k * 8);
+  if (!on) return blit(rd, band('bt' + ks, h.angle, h.length, Math.max(2 * WORLD, h.width * 0.3), (u) => (dash(u) ? [255, 90, 60, 0.3 + 0.5 * ks / 8] : null)), 0, 0);
+  const core = h.width / 6 / WORLD;
+  return blit(rd, band('bo', h.angle, h.length, h.width, (u, v) => (Math.abs(v) <= core + 0.35 ? [255, 230, 190, 0.85] : [255, 90, 60, 0.5])), 0, 0);
+}
+
+// a shockwave: before it goes, a dotted circle where it will reach and a glow gathering at its heart; then a
+// band rolling outward - a bright front, a hot body and a ragged, fading wake. The canvas is at its centre.
+export function shockPx(rd, h, k) {
+  if (h.t < h.delay) {
+    const Rm = h.maxRadius / WORLD, g = (30 + 30 * k) / WORLD, ks = Math.round(k * 8);
+    return blit(rd, mask(['sw', Math.round(Rm), ks].join('|'), [-Rm - 1, Rm + 1, -Rm - 1, Rm + 1], (px, py) => {
+      const d = Math.hypot(px, py);
+      return d <= (30 + 30 * ks / 8) / WORLD || (Math.abs(d - Rm) <= 0.6 && Math.floor((Math.atan2(py, px) + Math.PI) * Rm / 2) % 2 === 0);
+    }, (px, py) => (Math.hypot(px, py) <= Rm - 1 ? [255, 60, 40, 0.2 + 0.3 * ks / 8] : [255, 90, 60, 0.55 + 0.3 * ks / 8])), 0, 0);
+  }
+  const r = Math.max(1, h.r) / WORLD, th = Math.max(2, h.thickness / WORLD), out = r + th / 2, inn = Math.max(0, r - th / 2);
+  return blit(rd, mask(['sh', Math.round(r), Math.round(th)].join('|'), [-out - 1, out + 1, -out - 1, out + 1], (px, py) => {
+    const d = Math.hypot(px, py);
+    return d <= out + 0.35 && d >= inn - 1.6;
+  }, (px, py) => {
+    const d = Math.hypot(px, py), f = (out - d) / (out - inn || 1); // 0 at the front, 1 at the back of the band
+    if (f < 0.12) return [255, 244, 214, 0.95];
+    if (f < 0.45) return [255, 176, 96, 0.85];
+    if (f <= 1) return [255, 112, 64, 0.62];
+    return ((Math.floor(px) + Math.floor(py)) & 1) ? [200, 70, 40, 0.4] : null; // the wake: every other pixel
+  }), 0, 0);
 }

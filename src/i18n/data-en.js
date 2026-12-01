@@ -5,9 +5,9 @@ export default {
     // items: parts and base names
     '무기': 'Weapon', '투구': 'Helm', '갑옷': 'Armor', '장갑': 'Gloves', '방패': 'Shield', '신발': 'Boots', '목걸이': 'Amulet', '반지': 'Ring',
     '장검': 'Longsword', '도끼': 'Axe', '단검': 'Dagger', '대검': 'Greatsword',
-    '두건': 'Hood', '철모': 'Iron Cap',
+    '두건': 'Hood', '철모': 'Iron Cap', '관': 'Circlet',
     '사슬 갑옷': 'Chainmail', '판금': 'Plate',
-    '건틀릿': 'Gauntlets', '대방패': 'Tower Shield',
+    '건틀릿': 'Gauntlets', '대방패': 'Great Shield', '원형 방패': 'Round Shield', '큰 원형 방패': 'Great Round Shield', '사각 방패': 'Tower Shield',
     '장화': 'High Boots', '군화': 'War Boots',
     '부적': 'Talisman',
     '인장 반지': 'Signet Ring',

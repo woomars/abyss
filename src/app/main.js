@@ -315,6 +315,7 @@ async function boot() {
     if (slot != null || !started) enterSlot(null, new Vault({ family: '시험', given: '기사' }));
   };
   // in development the tuning panel is on by default; ?debug=0 hides it
+  if (debugOn) globalThis.abyss = { game, debugReady }; // for screen captures and the console
   if (debugOn) {
     debug = new DebugPanel(ui, {
       config, game, onLayout: () => layout(),

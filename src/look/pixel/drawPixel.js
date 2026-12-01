@@ -405,3 +405,112 @@ export function wavePx(rd, ox, oy, R, a0, half, k) {
     return [120, 200, 255, 0.25 + 0.4 * kq];
   }), ox, oy);
 }
+
+// ---- aims and marks drawn as pixels ----
+// a disc of radius r: fill rgba under an edge rgba (either may be null); dotted: the edge every other 2 pixels
+export function discPx(rd, x, y, r, fill, edge, dotted = false) {
+  const R = r / WORLD + 0.35;
+  return blit(rd, mask(['d', Math.round(R * 2), fill, edge, dotted ? 1 : 0].join('|'), [-R, R, -R, R], (px, py) => Math.hypot(px, py) <= R,
+    (px, py, e) => {
+      if (e) return edge && (!dotted || Math.floor((Math.atan2(py, px) + Math.PI) * R / 2) % 2 === 0) ? edge : fill;
+      return fill;
+    }), x, y);
+}
+const rgbaQ = (r, g, b, a) => [r, g, b, q(a)];
+
+// dots along a quadratic curve (x0,y0) -> (x2,y2) bent toward (x1,y1), on the world pixel grid; dash: [on, off] in
+// pixels or null; w: dot size in pixels; colour(t) -> rgba, t 0..1 along the curve
+function curveDots(rd, x0, y0, x1, y1, x2, y2, w, dash, colour) {
+  const ctx = rd.ctx, ga = ctx.globalAlpha, L = Math.hypot(x1 - x0, y1 - y0) + Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.ceil(L / WORLD));
+  const seen = new Set();
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    if (dash && i % (dash[0] + dash[1]) >= dash[0]) continue;
+    const u = 1 - t, x = u * u * x0 + 2 * u * t * x1 + t * t * x2, y = u * u * y0 + 2 * u * t * y1 + t * t * y2;
+    const gx = Math.floor(x / WORLD), gy = Math.floor(y / WORLD), id = gx + ',' + gy;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const c = colour(t);
+    ctx.globalAlpha = ga * c[3];
+    ctx.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+    const o = Math.floor((w - 1) / 2);
+    ctx.fillRect((gx - o) * WORLD, (gy - o) * WORLD, w * WORLD, w * WORLD);
+  }
+  ctx.globalAlpha = ga;
+  return true;
+}
+
+// an arrowhead pointing along ang at (x, y): len back, half wide (world)
+function headPx(rd, x, y, ang, len, half, rgba) {
+  const as = angStep(ang), A = (as * Math.PI) / 64, c = Math.cos(A), s = Math.sin(A), L = len / WORLD, H = half / WORLD;
+  return blit(rd, mask(['h', as, Math.round(L), Math.round(H), rgba].join('|'), [-L - 1, L + 1, -L - 1, L + 1], (px, py) => {
+    const u = px * c + py * s, v = -px * s + py * c;
+    return u <= 1.3 && u >= -L && Math.abs(v) <= H * (1.3 - u) / (L + 1.3);
+  }, () => rgba), x, y);
+}
+
+// the jump's aim: an arching dotted arrow to where it comes down, and the landing circle there
+export function jumpAimPx(rd, x, y, ex, ey, mx, my, radius) {
+  if (typeof document === 'undefined') return false;
+  discPx(rd, ex, ey, radius, rgbaQ(255, 210, 140, 0.12), rgbaQ(255, 210, 140, 0.75));
+  curveDots(rd, x, y, mx, my, ex, ey, 2, [4, 3], () => [255, 224, 138, 0.95]);
+  headPx(rd, ex, ey, Math.atan2(ey - my, ex - mx), 20, 11, rgbaQ(255, 224, 138, 0.95));
+  return true;
+}
+
+// 질풍 베기's aim: the cone it will sweep (width(d) wide at distance d), faint with a dotted edge, golden inside
+// sword reach (near)
+export function waveAimPx(rd, x, y, ang, range, near, width) {
+  const as = angStep(ang), A = (as * Math.PI) / 64, c = Math.cos(A), s = Math.sin(A), L = range / WORLD, Nr = near / WORLD;
+  const hw = [0, 0.25, 0.5, 0.75, 1].map((f) => width(range * f) / 2 / WORLD);
+  const W = (u) => { const f = Math.max(0, Math.min(1, u / L)) * 4, i = Math.min(3, Math.floor(f)); return hw[i] + (hw[i + 1] - hw[i]) * (f - i) + 0.35; };
+  const box = Math.max(L, hw[4]) + 2;
+  return blit(rd, mask(['wa', as, Math.round(L), Math.round(Nr), hw.map((v) => Math.round(v * 2)).join(',')].join('|'), [-box, box, -box, box], (px, py) => {
+    const u = px * c + py * s, v = -px * s + py * c;
+    return u >= -0.35 && u <= L + 0.35 && Math.abs(v) <= W(u);
+  }, (px, py, e) => {
+    const u = px * c + py * s;
+    if (e) return Math.floor((u + Math.abs(-px * s + py * c)) / 3) % 2 === 0 ? [159, 216, 255, 0.8] : [159, 216, 255, 0.1];
+    return u <= Nr ? [255, 224, 138, 0.25] : [159, 216, 255, 0.1];
+  }), x, y);
+}
+
+// in the air: the landing spot's dotted circle, the shadow left on the floor (smaller and fainter as the hero
+// rises, h 0..1) and a trail of air behind
+export function jumpAirPx(rd, x, y, lx, ly, landR, r, h, dx, dy, z) {
+  if (typeof document === 'undefined') return false;
+  discPx(rd, lx, ly, landR, null, rgbaQ(255, 210, 140, 0.55), true);
+  const hq = Math.round(h * 8) / 8, rx = r * (1.1 - 0.35 * hq) / WORLD, ry = r * (0.6 - 0.2 * hq) / WORLD;
+  blit(rd, mask(['js', Math.round(rx * 2), Math.round(ry * 2), hq].join('|'), [-rx - 1, rx + 1, -ry - 1, ry + 1], (px, py) => (px * px) / (rx * rx) + (py * py) / (ry * ry) <= 1.05, () => [0, 0, 0, 0.45 - 0.2 * hq]), x, y + 4);
+  curveDots(rd, x, y - z, x - dx * 35, y - dy * 35 - z * 0.9, x - dx * 70, y - dy * 70, Math.max(2, Math.round(r * 1.4 / WORLD / 2)), null, (t) => [220, 235, 255, 0.4 * (1 - t)]);
+  return true;
+}
+
+// a ring of fire on the floor (재의 인장's burning ash): a red-hot floor glowing hotter toward its rim, embers
+// winking inside, and flames licking out all round the rim (taller upward), swaying over 6 frames (10 a second)
+const FIRE_C = { tip: [255, 216, 74], mid: [255, 138, 42], base: [201, 40, 31], deep: [120, 20, 12] };
+const hash = (a, b, c) => { const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return s - Math.floor(s); };
+export function ashPx(rd, f, t) {
+  const fr = (Math.floor(t * 10) + Math.floor(Math.abs(f.x * 0.37))) % 6, R = f.r / WORLD, top = R + 7;
+  return blit(rd, mask(['fire', Math.round(R * 2), fr].join('|'), [-top, top, -top, top], (px, py) => {
+    const d = Math.hypot(px, py);
+    if (d <= R + 0.35) return true;
+    const th = Math.atan2(py, px), up = Math.max(0, -Math.sin(th)); // flames lean up the screen
+    const sway = Math.sin(th * 9 + fr * 1.05) * 0.5 + Math.sin(th * 23 - fr * 2.1) * 0.35 + (hash(Math.round(th * 40), fr, 1) - 0.5) * 0.6;
+    const h = Math.max(0, (1.2 + 1.6 * sway) * (1 + 1.3 * up));
+    return d - R <= h;
+  }, (px, py) => {
+    const d = Math.hypot(px, py);
+    if (d > R + 0.35) { // a flame: red at the root, orange, a yellow tip
+      const th = Math.atan2(py, px), up = Math.max(0, -Math.sin(th));
+      const sway = Math.sin(th * 9 + fr * 1.05) * 0.5 + Math.sin(th * 23 - fr * 2.1) * 0.35 + (hash(Math.round(th * 40), fr, 1) - 0.5) * 0.6;
+      const h = Math.max(0.5, (1.2 + 1.6 * sway) * (1 + 1.3 * up)), k = (d - R) / h;
+      return k > 0.66 ? [...FIRE_C.tip, 0.9] : k > 0.33 ? [...FIRE_C.mid, 0.9] : [...FIRE_C.base, 0.85];
+    }
+    const k = d / Math.max(1, R); // the floor: dull red in the middle, hotter toward the rim
+    if (k > 0.86) return [...FIRE_C.mid, 0.7];
+    const e = hash(Math.floor(px), Math.floor(py), fr);
+    if (e > 0.94) return [...FIRE_C.tip, 0.55]; // an ember
+    return k > 0.6 ? [...FIRE_C.base, 0.38 + 0.12 * (e > 0.6)] : [...FIRE_C.deep, 0.28 + 0.1 * k + 0.06 * (e > 0.7)];
+  }), f.x, f.y);
+}

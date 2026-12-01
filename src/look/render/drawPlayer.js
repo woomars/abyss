@@ -1,5 +1,5 @@
 import { nearestOffscreen } from '../../logic/world/pointer.js';
-import { spinPx, wavePx } from '../pixel/drawPixel.js';
+import { spinPx, wavePx, jumpAimPx, waveAimPx, jumpAirPx, ashPx, discPx } from '../pixel/drawPixel.js';
 
 // spinning blade: bright edge at the current angle with a fading trail behind it (clockwise)
 export function drawSpin(rd, skills, player, alpha) {
@@ -62,6 +62,7 @@ export function drawRoll(rd, game, alpha) {
   if (sk.rush) {
     const d = sk.rush.dir, lift = jumpLift(rd, sk), r = p.radius, h = lift.z / 46;
     const left = Math.max(0, sk.rush.dist - sk.rush.traveled);
+    if (jumpAirPx(rd, x, y, x + d.x * left, y + d.y * left, sk.landing(sk.rush.def).radius, r, h, d.x, d.y, lift.z)) return; // drawn as pixels
     ctx.save(); // where it lands
     ctx.setLineDash([6, 6]);
     ctx.strokeStyle = 'rgba(255,210,140,0.55)'; ctx.lineWidth = 2;
@@ -74,6 +75,7 @@ export function drawRoll(rd, game, alpha) {
     ctx.strokeStyle = g; ctx.lineWidth = r * 1.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x, y - lift.z); ctx.quadraticCurveTo(x - d.x * 35, y - d.y * 35 - lift.z * 0.9, x - d.x * 70, y - d.y * 70); ctx.stroke();
   } else if (sk.stiff > 0) {
+    if (discPx(rd, x, y, p.radius * 1.6, null, [255, 120, 90, Math.round((0.35 + 0.3 * Math.sin(performance.now() / 50)) * 20) / 20], true)) return; // drawn as pixels
     ctx.strokeStyle = `rgba(255,120,90,${0.35 + 0.3 * Math.sin(performance.now() / 50)})`; ctx.lineWidth = 2;
     ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, p.radius * 1.6, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   }
@@ -83,6 +85,7 @@ export function drawRoll(rd, game, alpha) {
 export function drawGear(rd, game) {
   const ctx = rd.ctx, now = performance.now();
   for (const f of game.fields || []) {
+    if (ashPx(rd, f, now / 1000)) continue; // drawn as pixels
     ctx.beginPath();
     ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(255,120,40,${0.12 + 0.1 * Math.sin(now / 90 + f.x)})`;
@@ -171,6 +174,7 @@ export function drawAim(rd, skills, player, alpha) {
 
 // 질풍 베기 aim: the cone it will sweep, brighter inside sword reach (full damage and stun there)
 export function drawWaveAim(rd, skills, def, x, y, ux, uy) {
+  if (waveAimPx(rd, x, y, Math.atan2(uy, ux), def.range, Math.min(def.near || 0, def.range), (d) => skills.waveWidth(def, d))) return; // drawn as pixels
   const ctx = rd.ctx, px = -uy, py = ux;
   const at = (d) => { const h = skills.waveWidth(def, d) / 2; return [[x + ux * d + px * h, y + uy * d + py * h], [x + ux * d - px * h, y + uy * d - py * h]]; };
   const quad = (d0, d1) => { const [a, b] = at(d0), [c, e] = at(d1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(e[0], e[1]); ctx.lineTo(b[0], b[1]); ctx.closePath(); };
@@ -193,6 +197,7 @@ export function drawJumpAim(rd, skills, def, player, x, y, ux, uy, dist = def.di
   }
   const ex = x + ux * d, ey = y + uy * d;
   const lift = Math.min(60, 20 + d * 0.3), mx = (x + ex) / 2, my = (y + ey) / 2 - lift;
+  if (jumpAimPx(rd, x, y, ex, ey, mx, my, skills.landing(def).radius)) return; // drawn as pixels
   ctx.save();
   ctx.beginPath(); ctx.arc(ex, ey, skills.landing(def).radius, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,210,140,0.12)'; ctx.fill();

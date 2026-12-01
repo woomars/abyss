@@ -55,8 +55,16 @@ export class SkillSystem {
   get busy() { return this.rush !== null || this.stiff > 0; } // blocks movement and auto attacks (roll, then its stiffness)
   get spinning() { return this.spin !== null; } // blocks auto attacks, player keeps moving
 
+  // a skill that ends sends skillEnd (its sound lasts exactly as long as the skill)
+  endActive() {
+    if (this.spin) this.events.emit('skillEnd', { id: 'spin' });
+    if (this.rush) this.events.emit('skillEnd', { id: 'rushStrike' });
+    if (this.projectiles.length) this.events.emit('skillEnd', { id: 'bladeWave' });
+  }
+
   // stop skills in flight (room change) but keep cooldowns
   cancelActive() {
+    this.endActive();
     this.stiff = 0;
     this.rush = null;
     this.pulling = null;
@@ -66,6 +74,7 @@ export class SkillSystem {
   }
 
   reset() {
+    this.endActive();
     this.remaining = this.cfg.slots.map(() => 0);
     this.stiff = 0;
     this.rush = null;
@@ -238,7 +247,7 @@ export class SkillSystem {
       }
     }
     s.swept = next;
-    if (s.swept >= TAU - 1e-9) this.spin = null;
+    if (s.swept >= TAU - 1e-9) { this.spin = null; this.events.emit('skillEnd', { id: 'spin' }); }
   }
 
   // the spin's blade length: 75 (+ growth cards in def.radius) grown by the 폭풍 set
@@ -401,6 +410,7 @@ export class SkillSystem {
       r.traveled += stepLen;
       if (blocked || r.traveled >= r.dist - 1e-6) {
         this.rush = null;
+        this.events.emit('skillEnd', { id: 'rushStrike' }); // the flight is over: the landing has its own crash
         this.stiff = r.def.recover || 0;
         this.land(r);
         this.events.emit('rushEnd', { pos: { x: this.player.pos.x, y: this.player.pos.y }, dir: r.dir });
@@ -427,7 +437,10 @@ export class SkillSystem {
         if (pr.traveled >= pr.def.range) break;
       }
       const out = pr.x < 0 || pr.y < 0 || pr.x > this.arena.width || pr.y > this.arena.height;
-      if (pr.traveled >= pr.def.range || out || pr.blocked) this.projectiles.splice(i, 1);
+      if (pr.traveled >= pr.def.range || out || pr.blocked) {
+        this.projectiles.splice(i, 1);
+        if (!this.projectiles.length) this.events.emit('skillEnd', { id: 'bladeWave' });
+      }
     }
   }
 }

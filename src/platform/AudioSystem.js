@@ -33,7 +33,8 @@ export class AudioSystem {
     events.on('kill', (e) => this.sample(this.cfg ? deathSound(e.enemy && e.enemy.type, this.cfg) : 'deathSoldier'));
     events.on('chainLink', (e) => this.play('link', { pitch: 1 + 0.12 * e.chainIndex }));
     events.on('turn', () => this.play('whoosh', { gain: 0.7 }));
-    events.on('skill', (e) => this.sample(this.cfg ? skillSound(e.id, this.cfg) : `skill_${e.id}`));
+    events.on('skill', (e) => this.skillStart(e.id));
+    events.on('skillEnd', (e) => this.skillStop(e.id));
     events.on('enemyStrike', () => this.sample('enemyAttack'));
     events.on('playerHit', () => this.sample('hurt'));
     events.on('playerDown', () => this.play('down'));
@@ -102,14 +103,35 @@ export class AudioSystem {
     }
   }
 
-  // recorded sample if loaded, else the synthesized fallback voice
-  sample(name, { pitch = 1, gain = 1 } = {}) {
+  // a special skill's sound runs from its start to its end (skillEnd): a short recording loops, a long one is cut,
+  // both with a short fade. The synth fallback stays a one-shot.
+  skillStart(id) {
+    this.skillStop(id);
+    const h = this.sample(this.cfg ? skillSound(id, this.cfg) : `skill_${id}`, { loop: true });
+    if (h) (this.held || (this.held = {}))[id] = h;
+  }
+
+  skillStop(id) {
+    const h = this.held && this.held[id];
+    if (!h) return;
+    delete this.held[id];
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, FADE = 0.08;
+    h.g.gain.cancelScheduledValues(t);
+    h.g.gain.setValueAtTime(h.g.gain.value, t);
+    h.g.gain.linearRampToValueAtTime(0.0001, t + FADE);
+    h.src.stop(t + FADE + 0.01);
+  }
+
+  // recorded sample if loaded, else the synthesized fallback voice; returns { src, g } for a recording
+  sample(name, { pitch = 1, gain = 1, loop = false } = {}) {
     const buf = this.buffers.get(name);
-    if (!buf) { this.play(FALLBACK[name] || name, { pitch, gain }); return; }
-    if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
-    if (this.voices >= this.cfg.maxVoices) return;
+    if (!buf) { this.play(FALLBACK[name] || name, { pitch, gain }); return null; }
+    if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return null;
+    if (this.voices >= this.cfg.maxVoices) return null;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
+    src.loop = loop;
     src.playbackRate.value = pitch * (1 + (this.rng() * 2 - 1) * 0.04);
     const g = this.ctx.createGain();
     const vol = this.cfg && this.cfg.volume[name] != null ? this.cfg.volume[name] : 1;
@@ -119,6 +141,7 @@ export class AudioSystem {
     src.start();
     this.voices++;
     src.onended = () => { this.voices--; };
+    return { src, g };
   }
 
   // must be called from a user gesture (first pointerdown)

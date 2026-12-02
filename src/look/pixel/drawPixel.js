@@ -79,9 +79,23 @@ export function floorPattern(rd, floor = 1) {
   return pat;
 }
 
-function shadow(rd, key, x, y) {
+function shadow(rd, key, x, y, k = 1) {
   const s = rd.px.get(key);
-  if (s) rd.px.frame(rd.ctx, s.a, s.img, 0, x, y);
+  if (s) rd.px.frame(rd.ctx, s.a, s.img, 0, x, y, false, k);
+}
+
+// a sheet darkened (enhanced enemies), made once and kept on the sheet
+function darkOf(s) {
+  if (s.dark || typeof document === 'undefined' || !ready(s.img)) return s.dark || s.img;
+  const c = document.createElement('canvas');
+  c.width = s.img.width; c.height = s.img.height;
+  const g = c.getContext('2d');
+  g.drawImage(s.img, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(16,8,20,0.42)';
+  g.fillRect(0, 0, c.width, c.height);
+  s.dark = c;
+  return c;
 }
 
 // the hero: body and head, then each worn part by its shape (item.shape) and grade material (helm, sword, shield, armor, boots)
@@ -195,9 +209,9 @@ export function drawEnemyPx(rd, game, e, x, y, flash) {
   else if (flash) n = anim('hurt')[0];
   else if (Math.hypot(e.pos.x - e.prevPos.x, e.pos.y - e.prevPos.y) > 0.01) n = loop(anim('walk'), 8, t);
   else n = loop(anim('idle'), 2, t);
-  const feet = y + e.radius * FEET;
-  if (!e.dying) shadow(rd, m.shadow, x, feet);
-  rd.px.frame(rd.ctx, a, flash && ready(s.white) ? s.white : s.img, n, x, feet, f.flip);
+  const feet = y + e.radius * FEET, k = e.mods.size || 1; // drawn at its size (enhanced: bigger), as its hit circle
+  if (!e.dying) shadow(rd, m.shadow, x, feet, k);
+  rd.px.frame(rd.ctx, a, flash && ready(s.white) ? s.white : e.mods.enhanced ? darkOf(s) : s.img, n, x, feet, f.flip, k);
   if (e.strikeTime > 0 && !e.dying) { // its swing: the crescent over its reach
     const sl = rd.px.get(m.slash);
     if (sl) {

@@ -147,7 +147,7 @@
   "enhanced": {
     "hp": 2.2,
     "attack": 1.4,
-    "size": 1.15,
+    "size": 1.5,
     "riposte": true
   },
   "_maxAlive": "동시에 살아 있는 적 수 (웨이브 표에 없을 때)",

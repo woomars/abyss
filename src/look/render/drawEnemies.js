@@ -1,6 +1,8 @@
 import { drawBossBody } from './drawBoss.js';
 import { drawEnemyPx, drawStarsPx, archerAimPx, ripostePx, blessPx, discPx } from '../pixel/drawPixel.js';
 
+const darker = (c) => (c[0] === '#' && c.length === 7 ? '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.58).toString(16).padStart(2, '0')).join('') : c);
+
 export function drawEnemies(rd, game, alpha) {
   const ctx = rd.ctx, mgr = game.enemies, pp = game.player.pos;
   for (const e of mgr.all()) {
@@ -18,18 +20,12 @@ export function drawEnemies(rd, game, alpha) {
     }
     if (a <= 0.01) continue;
     const wob = e.staggerTime > 0 && !e.dying ? Math.sin(e.staggerTime * 60) * 2 : 0;
-    const fill = flash ? '#ffffff' : e.strikeTime > 0 ? '#ff3b30' : rd.lookOf(e).color;
+    const base = rd.lookOf(e).color, fill = flash ? '#ffffff' : e.strikeTime > 0 ? '#ff3b30' : e.mods.enhanced ? darker(base) : base; // enhanced: bigger and darker
     ctx.globalAlpha = a;
-    if (e.mods.enhanced && !e.dying && discPx(rd, x, y, r * 1.45, [255, 200, 90, 0.16], null)) { /* drawn as pixels */ } else if (e.mods.enhanced && !e.dying) { // enhanced: golden aura
-      ctx.beginPath();
-      ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,200,90,0.16)';
-      ctx.fill();
-    }
     const ai = e.tcfg.ai;
     ctx.fillStyle = fill;
     ctx.lineWidth = e.isElite || e.mods.enhanced ? 3 : 2;
-    ctx.strokeStyle = e.mods.enhanced ? '#ffcf5a' : e.isElite ? '#e0a050' : e.mods.minion ? '#c8443a' : '#2b2e36'; // minion: red rim
+    ctx.strokeStyle = e.isElite ? '#e0a050' : e.mods.minion ? '#c8443a' : '#2b2e36'; // minion: red rim
     if (drawEnemyPx(rd, game, e, x + wob, y, flash)) {
       // drawn from its sheet
     } else if (ai === 'archer') {
@@ -53,7 +49,7 @@ export function drawEnemies(rd, game, alpha) {
       for (let i = 3; i >= 0; i--) ctx.lineTo(x + wob - r + (2 * r * i) / 3, y + r * (i % 2 ? 0.5 : 0.95));
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = e.mods.enhanced ? '#ffcf5a' : '#cdb8ff';
+      ctx.strokeStyle = '#cdb8ff';
       ctx.stroke();
     } else if (ai === 'shieldbearer') { // a square skeleton behind a silver shield arc where it looks
       ctx.fillRect(x - size / 2 + wob, y - size / 2, size, size);

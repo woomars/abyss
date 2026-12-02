@@ -13,9 +13,9 @@ export const DOLL_PART = { weapon: 'sword', helm: 'helm', armor: 'armor', gloves
 const FEET = 0.6; // feet below the body centre, in body radii
 
 // the room floor: the four stone tiles laid in a fixed jumble, as a repeating pattern (null: not loaded)
-// the floor's look by depth: the walk down to the earth's core and out the far side. 1-20 the stone floor with
-// green moss, 21-40 red sand and rock, 41-60 basalt tiles with lava in the joints, 61-80 yellower red sand and
-// rock, 81-100 the stone floor again with pale blue moss (the far surface)
+// the floor's colours by depth: the walk down to the earth's core and out the far side. 1-20 the stone floor,
+// 21-40 red sand and rock, 41-60 big basalt slabs with dull red joints, 61-80 yellower red sand and rock, 81-100
+// the stone floor again, a little lighter (the far surface). One plain pattern each, nothing scattered on it
 export const floorTier = (floor) => (floor <= 20 ? 0 : floor <= 40 ? 1 : floor <= 60 ? 2 : floor <= 80 ? 3 : 4);
 // the sheet's six colours (mortar, nail hole, three bricks, brick highlight) -> each tier's
 const FLOOR_KEY = ['43,37,52', '35,30,43', '54,48,66', '58,51,70', '61,54,74', '74,66,88'];
@@ -44,15 +44,14 @@ export function floorPattern(rd, floor = 1) {
     c.width = Wc; c.height = Wc;
     const img = g.createImageData(Wc, Wc), d = img.data;
     for (let y = 0; y < Wc; y++) for (let x = 0; x < Wc; x++) {
-      const row = Math.floor(y / S), xs = x + (row % 2) * (S / 2), sx = Math.floor(xs / S) % n, u = xs % S, v = y % S, e = hash(x, y, 2);
+      const row = Math.floor(y / S), xs = x + (row % 2) * (S / 2), sx = Math.floor(xs / S) % n, u = xs % S, v = y % S;
       let col;
       if (u < 2 || v < 2) col = (u === 0 || v === 0) ? [44, 12, 8] : [78, 20, 10]; // the joint: a dark seam, a dull red glow beside it
       else if (u === 2 || v === 2) col = [62, 46, 44]; // lit top-left lip
       else if (u === S - 1 || v === S - 1) col = [20, 15, 15]; // shaded lower-right lip
       else {
-        const k = Math.floor(hash(sx, row, 7) * 3) * 4 + (e > 0.85 ? 6 : e < 0.1 ? -5 : 0);
+        const k = Math.floor(hash(sx, row, 7) * 3) * 4; // each slab its own shade
         col = [36 + k, 27 + k, 28 + k];
-        if (hash(Math.floor(x / 3), Math.floor(y / 2), sx + row * 5) > 0.985) col = [18, 13, 13]; // a pit in the stone
       }
       const o = (y * Wc + x) * 4;
       d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
@@ -64,16 +63,12 @@ export function floorPattern(rd, floor = 1) {
     return pat;
   }
   const ramp = FLOOR_RAMP[tier];
-  if (ramp) { // recolour the sheet, then grains of sand (or flecks in the lava) over the joints
+  if (ramp) { // recolour the sheet
     const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
     for (let i = 0; i < d.length; i += 4) {
       const k = FLOOR_KEY.indexOf(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
       if (k < 0) continue;
-      let col = ramp[k];
-      const px = (i / 4) % c.width, py = Math.floor(i / 4 / c.width), e = hash(px, py, tier);
-      if (k === 0 && e > (tier === 2 ? 0.95 : 0.8)) col = tier === 2 ? [236, 96, 30] : col.map((v) => Math.min(255, v + 18)); // a lighter grain / a hot fleck
-      else if (k === 0 && e < 0.12) col = col.map((v) => v - 16);
-      else if (k > 1 && tier !== 2 && e > 0.93) col = col.map((v) => v + 10); // grit on the rock
+      const col = ramp[k];
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
     }
     g.putImageData(img, 0, 0);
@@ -82,60 +77,6 @@ export function floorPattern(rd, floor = 1) {
   pat.setTransform(new DOMMatrix([u, 0, 0, u, 0, 0]));
   rd._floorPat[tier] = pat;
   return pat;
-}
-
-// what lies on this room's floor, scattered afresh for each room (kept while the room lasts): moss (green near the
-// top, pale blue on the far side), drifts of sand and pebbles in the sand tiers, glowing cracks in the lava tier
-const MOSS = [[[40, 74, 40], [62, 108, 52], [98, 148, 72]], null, null, null, [[64, 100, 128], [98, 146, 176], [150, 200, 222]]];
-const SAND = { 1: [[150, 82, 52], [176, 104, 66], [70, 34, 24]], 3: [[196, 140, 70], [222, 170, 92], [96, 62, 30]] };
-export function floorDeco(rd, arena, floor) {
-  if (typeof document === 'undefined' || !arena) return null;
-  const tier = floorTier(floor), memo = rd._floorDeco;
-  if (memo && memo.arena === arena && memo.tier === tier) return memo.cv;
-  const W = Math.ceil(arena.width / WORLD), H = Math.ceil(arena.height / WORLD), cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const g = cv.getContext('2d'), R = Math.random, dot = (x, y, c, al = 1) => { g.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + al + ')'; g.fillRect(Math.floor(x), Math.floor(y), 1, 1); };
-  const area = (W * H) / 10000;
-  if (MOSS[tier]) { // moss: clumps grown by little random walks, darker underneath, lit tips
-    const C = MOSS[tier], n = Math.round(area * (4 + R() * 3));
-    for (let i = 0; i < n; i++) {
-      let x = R() * W, y = R() * H;
-      const steps = 18 + Math.floor(R() * 50);
-      for (let j = 0; j < steps; j++) {
-        x += Math.round(R() * 2 - 1); y += Math.round(R() * 2 - 1);
-        dot(x, y + 1, C[0], 0.9); dot(x, y, C[1], 0.95);
-        if (R() < 0.25) dot(x, y - 1, C[2], 0.9);
-        if (R() < 0.15) { dot(x + 1, y, C[1], 0.9); dot(x - 1, y, C[0], 0.8); }
-      }
-    }
-  }
-  if (SAND[tier]) { // drifts of sand (dithered round patches) and pebbles with a lit top
-    const C = SAND[tier], n = Math.round(area * (2 + R() * 2));
-    for (let i = 0; i < n; i++) {
-      const cx = R() * W, cy = R() * H, rx = 4 + R() * 9, ry = rx * (0.5 + R() * 0.3);
-      for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
-        const k = (x * x) / (rx * rx) + (y * y) / (ry * ry);
-        if (k > 1 || (k > 0.6 && hash(cx + x, cy + y, 9) < (k - 0.6) / 0.4)) continue;
-        dot(cx + x, cy + y, hash(cx + x, cy + y, 3) > 0.85 ? C[1] : C[0], 0.85);
-      }
-    }
-    for (let i = 0, m = Math.round(area * 8); i < m; i++) {
-      const x = R() * W, y = R() * H, big = R() < 0.3;
-      dot(x, y, C[2]); dot(x + 1, y, C[2]); if (big) { dot(x, y + 1, C[2]); dot(x + 1, y + 1, C[2]); }
-      dot(x, y - 1, C[1], 0.9);
-    }
-  }
-  if (tier === 2) { // cracks running with lava: short jagged lines, a bright core and a dark rim
-    for (let i = 0, n = Math.round(area * 3); i < n; i++) {
-      let x = R() * W, y = R() * H, a = R() * Math.PI * 2;
-      for (let j = 0, L = 8 + Math.floor(R() * 20); j < L; j++) {
-        a += (R() - 0.5) * 0.9; x += Math.cos(a); y += Math.sin(a);
-        dot(x + 1, y + 1, [16, 10, 10], 0.9); dot(x, y, j % 6 === 0 ? [176, 70, 26] : [120, 32, 14]);
-      }
-    }
-  }
-  rd._floorDeco = { arena, tier, cv };
-  return cv;
 }
 
 function shadow(rd, key, x, y) {

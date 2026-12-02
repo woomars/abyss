@@ -1,5 +1,4 @@
-import { WORLD } from '../pixel/PixelArt.js';
-import { floorPattern, floorDeco, lootPx, portalPx, chestPx, ropePx, trapPx, pillarPx } from '../pixel/drawPixel.js';
+import { floorPattern, lootPx, portalPx, chestPx, ropePx, trapPx, pillarPx } from '../pixel/drawPixel.js';
 
 // exit portal (dim ring while closed, glowing swirl once open) and treasure chest
 // equipment on the floor: a gem in the grade colour, a beam for epic and better, flying when pulled in
@@ -149,8 +148,6 @@ export function drawArena(rd, arena, cam, floor = 1) {
     ctx.stroke();
     ctx.clip();
   } else ctx.fillRect(0, 0, arena.width, arena.height);
-  const deco = tiles && floorDeco(rd, arena, floor); // moss, sand, lava cracks scattered on this room's floor
-  if (deco) ctx.drawImage(deco, 0, 0, deco.width * WORLD, deco.height * WORLD);
   // grid gives a sense of motion
   const g = 80;
   const x0 = Math.max(0, Math.floor((cam.x - v.w / 2) / g) * g), x1 = Math.min(arena.width, cam.x + v.w / 2);

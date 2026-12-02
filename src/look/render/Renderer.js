@@ -64,7 +64,7 @@ export class Renderer {
 
     // world transform
     ctx.setTransform(this.dpr * s, 0, 0, this.dpr * s, this.dpr * (this.cssW / 2 - cam.x * s), this.dpr * (this.cssH / 2 - cam.y * s));
-    drawArena(this, game.arena, cam);
+    drawArena(this, game.arena, cam, game.mode === 'dungeon' && game.dungeon ? game.dungeon.floor : 1);
     this.drawWorld(game, alpha);
 
     // screen overlay

@@ -126,7 +126,7 @@ export class PixelRenderer extends Renderer {
     this.px.begin();
     prep(this.bctx, true);
     this.ctx = this.bctx; this.px.layer = 'actors';
-    drawArena(this, game.arena, cam);
+    drawArena(this, game.arena, cam, game.mode === 'dungeon' && game.dungeon ? game.dungeon.floor : 1);
     this.drawWorldBelow(game, alpha);
     prep(this.actx, false);
     this.ctx = this.actx; this.px.layer = 'fx';

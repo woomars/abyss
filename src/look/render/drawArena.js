@@ -1,4 +1,4 @@
-import { floorPattern, lootPx } from '../pixel/drawPixel.js';
+import { floorPattern, lootPx, portalPx, chestPx, ropePx, trapPx } from '../pixel/drawPixel.js';
 
 // exit portal (dim ring while closed, glowing swirl once open) and treasure chest
 // equipment on the floor: a gem in the grade colour, a beam for epic and better, flying when pulled in
@@ -43,6 +43,7 @@ export function drawRoomObjects(rd, d) {
   const ctx = rd.ctx, t = performance.now() / 1000;
   for (const s of d.spikes || []) { // trap tiles: faint when idle, pulsing red as they warn, spikes when up
     if (!rd.isVisible({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, s.w)) continue;
+    if (trapPx(rd, s.x, s.y, s.w, s.h, s.phase, t)) continue; // drawn as pixels
     ctx.fillStyle = s.phase === 'warn' ? `rgba(255,60,40,${0.25 + 0.2 * Math.sin(t * 20)})` : s.phase === 'up' ? 'rgba(90,80,100,0.9)' : 'rgba(120,100,130,0.18)';
     ctx.fillRect(s.x, s.y, s.w, s.h);
     ctx.strokeStyle = s.phase === 'warn' ? 'rgba(255,90,60,0.9)' : 'rgba(150,130,160,0.5)';
@@ -58,7 +59,7 @@ export function drawRoomObjects(rd, d) {
     }
   }
   const wp = d.warp;
-  if (wp && rd.isVisible(wp, wp.r * 2)) { // Ariadne's rope: a golden thread coiled in a pale ring
+  if (wp && rd.isVisible(wp, wp.r * 2) && !ropePx(rd, wp.x, wp.y, wp.r, t)) { // Ariadne's rope: a golden thread coiled in a pale ring
     ctx.save();
     ctx.translate(wp.x, wp.y);
     ctx.beginPath(); ctx.arc(0, 0, wp.r * 1.3, 0, Math.PI * 2);
@@ -72,7 +73,7 @@ export function drawRoomObjects(rd, d) {
     ctx.restore();
   }
   const ex = d.exit;
-  if (ex.r > 0 && ex.open && rd.isVisible(ex, ex.r * 2)) { // the portal only shows once it is there
+  if (ex.r > 0 && ex.open && rd.isVisible(ex, ex.r * 2) && !portalPx(rd, ex.x, ex.y, ex.r, t)) { // the portal only shows once it is there
     ctx.save();
     ctx.translate(ex.x, ex.y);
     if (ex.open) {
@@ -105,7 +106,7 @@ export function drawRoomObjects(rd, d) {
     ctx.restore();
   }
   const ch = d.chest;
-  if (ch && rd.isVisible(ch, ch.r * 2)) {
+  if (ch && rd.isVisible(ch, ch.r * 2) && !chestPx(rd, ch.x, ch.y, ch.r, ch.big, ch.opened, t)) {
     const w = ch.r * 1.8, h = ch.r * 1.3;
     ctx.save();
     ctx.translate(ch.x, ch.y);

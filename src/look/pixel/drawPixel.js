@@ -668,8 +668,8 @@ export function pointerPx(rd, x, y, ang) {
     const dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((u - x0) * dx + (v - y0) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(u - x0 - dx * t, v - y0 - dy * t);
   }));
-  return blit(rd, mask(['ptr', as].join('|'), [-8, 8, -8, 8], (px, py) => dist((px * c + py * s) * WORLD, (-px * s + py * c) * WORLD) <= 2 * WORLD,
-    (px, py) => (dist((px * c + py * s) * WORLD, (-px * s + py * c) * WORLD) <= WORLD ? [255, 107, 85, 1] : [255, 80, 60, 0.35])), x, y);
+  return blit(rd, mask(['ptr', as].join('|'), [-8, 8, -8, 8], (px, py) => dist((px * c + py * s) * WORLD, (-px * s + py * c) * WORLD) <= 3.2,
+    (px, py) => (dist((px * c + py * s) * WORLD, (-px * s + py * c) * WORLD) <= 2.2 ? [255, 107, 85, 1] : [255, 80, 60, 0.3])), x, y);
 }
 
 // an item on the floor (colour of its grade, edge of its quality or dark): a soft glow, a diamond gem and, for
@@ -688,4 +688,81 @@ export function lootPx(rd, x, y, s, col, edge, glow, pillar, t) {
   blit(rd, mask(['gem', col, edge || '-', Math.round(S * 2)].join('|'), [-S, S, -S, S], (px, py) => Math.abs(px) / 0.8 + Math.abs(py) <= S,
     (px, py, ed) => (ed ? [...e, 1] : px < 0 && py < 0 ? [Math.min(255, rgb[0] + 70), Math.min(255, rgb[1] + 70), Math.min(255, rgb[2] + 70), 1] : [...rgb, 1])), x, y);
   return true;
+}
+
+// ---- room objects drawn as pixels (field-portal, field-chest, field-rope, field-trap) ----
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const dither = (px, py, a) => a * 16 > BAYER[((Math.floor(py) % 4) + 4) % 4][((Math.floor(px) % 4) + 4) % 4]; // ordered dither: solid where a is high
+
+// the exit portal (radius r, open): a glow fading cream -> gold -> violet by ordered dither, breathing over 4 steps,
+// and three bright arcs turning (16 steps a turn, t seconds)
+export function portalPx(rd, x, y, r, t) {
+  const ps = Math.round((Math.sin(t * 4) * 0.5 + 0.5) * 3), R = (r * 1.6 * (0.94 + ps * 0.04)) / WORLD, rot = Math.floor(((t * 1.8) % (Math.PI * 2)) / (Math.PI / 8)), A = (rot * Math.PI) / 8;
+  return blit(rd, mask(['portal', Math.round(r), ps, rot].join('|'), [-R, R, -R, R], (px, py) => Math.hypot(px, py) <= R, (px, py) => {
+    const d = Math.hypot(px, py), th = Math.atan2(py, px);
+    for (let i = 0; i < 3; i++) { // the arcs, a pixel thick
+      const ar = (r * (0.55 + i * 0.22)) / WORLD, s = (((th - A - i * 2.1) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      if (Math.abs(d - ar) < 0.6 && s <= 2.2) return [255, 230, 170, 0.9];
+    }
+    const k = d / R;
+    if (k < 0.18) return [255, 240, 200, 0.95];
+    if (k < 0.4) return dither(px, py, 1 - (k - 0.18) / 0.22 * 0.5) ? [255, 224, 160, 0.8] : [201, 168, 106, 0.7];
+    if (k < 0.7) return dither(px, py, 1 - (k - 0.4) / 0.3) ? [201, 168, 106, 0.6] : [140, 80, 200, 0.35];
+    return dither(px, py, (1 - k) / 0.3 * 0.6) ? [120, 60, 200, 0.3] : null;
+  }), x, y);
+}
+
+// a treasure chest (radius r; big: the boss's, brighter wood and gold): a wooden box with planks, gold bands and a
+// lock under a lid, the lid thrown back showing the dark inside once opened; a gold glow pulsing under it while shut
+export function chestPx(rd, x, y, r, big, opened, t) {
+  if (typeof document === 'undefined') return false;
+  const ctx = rd.ctx, ga = ctx.globalAlpha;
+  if (!opened) { ctx.globalAlpha = ga * (0.35 + Math.sin(t * 3) * 0.15) * 0.45; discPx(rd, x, y, r * 1.5, [255, 210, 120, 1], null); ctx.globalAlpha = ga; }
+  const W = Math.round((r * 1.8) / WORLD), H = Math.round((r * 1.3) / WORLD), L = 3, w2 = W / 2, top = -H / 2;
+  const wood = big ? [122, 74, 28] : [94, 59, 26], lid = big ? [143, 90, 36] : [110, 69, 32], dark = big ? [80, 46, 16] : [62, 38, 16], gold = big ? [255, 215, 106] : [216, 166, 74];
+  return blit(rd, mask(['chest', W, H, big ? 1 : 0, opened ? 1 : 0].join('|'), [-w2 - 1, w2 + 1, top - L - 4, H / 2 + 1], (px, py) => {
+    if (Math.abs(px) > w2) return false;
+    return opened ? py >= top - L - 4 && py <= H / 2 : py >= top - 1 && py <= H / 2;
+  }, (px, py) => {
+    const ex = Math.abs(px) > w2 - 1, by = py > H / 2 - 1;
+    if (opened && py < top + 1) { // the lid thrown back: a strip above, the dark inside under it
+      if (py < top - 2) return ex || py < top - L - 2 ? [...gold, 1] : [...lid, 1];
+      if (ex) return [...gold, 1];
+      return hash(Math.floor(px), Math.floor(py), 4) > 0.55 ? [255, 214, 90, 1] : [24, 14, 10, 1]; // gold glinting in the dark inside
+    }
+    const lidRow = !opened && py < top + L; // the shut lid
+    if (ex || by || Math.abs(py - (top + L)) < 0.5 || (lidRow && py < top)) return [...gold, 1]; // gold rim and the lid's seam
+    if (Math.abs(px) < 1 && py > top + L - 1 && py < top + L + 2) return [255, 240, 190, 1]; // the lock
+    if (lidRow) return [...lid, 1];
+    if (Math.abs(Math.abs(px) - w2 * 0.5) < 0.5) return [...gold, 0.9]; // two bands
+    return Math.floor(py - top) % 3 === 0 ? [...dark, 1] : [...wood, 1]; // planks
+  }), x, y);
+}
+
+// Ariadne's rope (radius r): a pale teal ring and a golden thread coiled inside, turning back (16 steps a turn)
+export function ropePx(rd, x, y, r, t) {
+  if (typeof document === 'undefined') return false;
+  discPx(rd, x, y, r * 1.3, [160, 220, 200, 0.18], [190, 240, 220, 0.8]);
+  const rot = Math.floor((((-t * 1.2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI / 8)), A = (rot * Math.PI) / 8, R = r / WORLD;
+  return blit(rd, mask(['rope', Math.round(R), rot].join('|'), [-R, R, -R, R], (px, py) => {
+    const d = Math.hypot(px, py) / R, th = Math.atan2(py, px) - A;
+    if (d < 0.15 || d > 0.95) return false;
+    const k0 = (d - 0.15) * 52; // the spiral rr = r (0.15 + k / 52), a = 0.45 k: does a turn of it pass this pixel?
+    for (let n = -2; n <= 8; n++) { const k = (th + n * Math.PI * 2) / 0.45; if (k >= 0 && k <= 40 && Math.abs(k - k0) * R / 52 < 0.55) return true; }
+    return false;
+  }, () => [255, 216, 138, 1]), x, y);
+}
+
+// a spike tile (w by h at its top left x, y): faint when idle, a red flicker as it warns (4 steps), four rows of
+// spikes when up
+export function trapPx(rd, x, y, w, h, phase, t) {
+  const W = Math.round(w / WORLD), H = Math.round(h / WORLD), fs = phase === 'warn' ? Math.round((Math.sin(t * 20) * 0.5 + 0.5) * 3) : 0, n = 4, sw = W / n, sh = H / n;
+  return blit(rd, mask(['trap', W, H, phase, fs].join('|'), [0, W, 0, H], (px, py) => px >= 0 && px <= W && py >= 0 && py <= H, (px, py, e) => {
+    if (phase === 'warn') return e ? [255, 90, 60, 0.9] : [255, 60, 40, 0.1 + 0.1 * fs];
+    if (phase !== 'up') return e ? [150, 130, 160, 0.5] : (Math.floor(px) + Math.floor(py)) % 6 === 0 ? [150, 130, 160, 0.2] : [120, 100, 130, 0.12];
+    if (e) return [150, 130, 160, 0.6];
+    const cx = (Math.floor(px / sw) + 0.5) * sw, cy = (Math.floor(py / sh) + 0.5) * sh, u = (py - (cy - sh * 0.38)) / (sh * 0.68);
+    if (u >= 0 && u <= 1 && Math.abs(px - cx) <= u * sw * 0.25 + 0.3) return px < cx ? [232, 226, 240, 1] : [176, 166, 190, 1]; // a spike, lit on its left
+    return [90, 80, 100, 0.9];
+  }), x, y);
 }

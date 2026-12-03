@@ -1,5 +1,6 @@
 import { drawBossBody } from './drawBoss.js';
-import { drawEnemyPx, drawStarsPx, archerAimPx, ripostePx, blessPx, discPx } from '../pixel/drawPixel.js';
+import { WORLD } from '../pixel/PixelArt.js';
+import { drawEnemyPx, drawStarsPx, archerAimPx, ripostePx, blessPx, discPx, hudBar, barFill } from '../pixel/drawPixel.js';
 
 const darker = (c) => (c[0] === '#' && c.length === 7 ? '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.58).toString(16).padStart(2, '0')).join('') : c);
 
@@ -166,6 +167,12 @@ export function drawEnemies(rd, game, alpha) {
     }
     if ((e.isElite || e.mods.enhanced) && !e.isBoss && !e.dying && e.hp < e.maxHp) {
       const w = r * 2.2, h = 5;
+      if (typeof document !== 'undefined') { // pixels on the world's grid, like the hero's bar
+        const pw = Math.max(3, Math.round(w / WORLD)), ph = Math.max(1, Math.round(h / WORLD)), snap = (v) => Math.round(v / WORLD) * WORLD, enh = e.mods.enhanced;
+        hudBar(ctx, snap(x - ((pw + 2) * WORLD) / 2), snap(y - size / 2 - 12), pw, ph, WORLD, barFill(e.hp / e.maxHp, pw), 0,
+          { edge: 'rgba(20,15,26,0.85)', back: '#20141a', fill: enh ? '#e6b84a' : '#d0453f', lit: enh ? '#fff0a8' : '#f07060', trail: '#f2ece4' });
+        continue;
+      }
       ctx.fillStyle = '#20141a';
       ctx.fillRect(x - w / 2, y - size / 2 - 12, w, h);
       ctx.fillStyle = e.mods.enhanced ? '#e6b84a' : '#d0453f';

@@ -1,4 +1,8 @@
 import { t, tr, fullName } from '../../i18n/index.js';
+import { WORLD } from '../pixel/PixelArt.js';
+import { hudBar, barFill, hudText, exitArrowPx } from '../pixel/drawPixel.js';
+
+const pxU = (rd) => Math.max(1, Math.round(WORLD * rd.scale * rd.dpr)) / rd.dpr; // css px of one game pixel on the screen (whole device px)
 
 export function drawScreen(rd, game) {
   const fx = rd.fx;
@@ -26,6 +30,12 @@ export function drawOverheadHp(rd, game, alpha) {
   const { x, y } = rd.lerpPos(p.prevPos || p.pos, p.pos, alpha);
   const ctx = rd.ctx, w = o.width, h = o.height, left = x - w / 2, top = y - o.offsetY - h / 2;
   const ht = rd.fx.hpTrail, k = Math.max(0, Math.min(p.hp, ht ? ht.red : p.hp) / p.maxHp), kt = Math.max(p.hp / p.maxHp, (ht ? ht.trail : p.hp) / p.maxHp);
+  if (typeof document !== 'undefined') { // pixels: w x h inside a dark rim, on the world's pixel grid
+    const pw = Math.max(3, Math.round(w / WORLD)), ph = Math.max(1, Math.round(h / WORLD)), snap = (v) => Math.round(v / WORLD) * WORLD;
+    hudBar(ctx, snap(x - ((pw + 2) * WORLD) / 2), snap(y - o.offsetY - ((ph + 2) * WORLD) / 2), pw, ph, WORLD, barFill(k, pw), barFill(kt, pw),
+      { edge: 'rgba(20,15,26,0.85)', back: 'rgba(40,16,20,0.85)', fill: '#d0352a', lit: '#ee5a44', trail: '#f2ece4' });
+    return;
+  }
   ctx.fillStyle = 'rgba(20,8,10,0.8)';
   ctx.fillRect(left - 1, top - 1, w + 2, h + 2);
   ctx.fillStyle = '#f2ece4';
@@ -59,6 +69,7 @@ export function drawBossBar(rd, boss, trail = null, red = null, dy = 0) {
   ctx.fillStyle = enraged ? '#ff7a60' : '#f0dfae';
   const f = boss.founder, name = f ? t(f.shadow ? 'final.shadowName' : 'final.bossName', { name: fullName(f.family, f.given) }) : tr(boss.tcfg.name);
   ctx.fillText(name + (enraged ? t('boss.enraged') : ''), rd.cssW / 2, y - 3);
+  if (typeof document !== 'undefined') { bossBarPx(rd, boss, w, y, k, trail, enraged); return; }
   ctx.fillStyle = '#1a0d10';
   ctx.fillRect(x, y, w, h);
   if (trail != null) { ctx.fillStyle = '#f2ece4'; ctx.fillRect(x, y, w * Math.min(1, Math.max(boss.hp, trail) / boss.maxHp), h); }
@@ -89,6 +100,27 @@ export function drawBossBar(rd, boss, trail = null, red = null, dy = 0) {
   }
 }
 
+// the boss bar on the pixel grid: gold rim, white trail, red fill (lit top row), enrage tick; quest line below
+function bossBarPx(rd, boss, w, y, k, trail, enraged) {
+  const ctx = rd.ctx, u = pxU(rd), pw = Math.max(20, Math.round(w / u)), ph = Math.max(2, Math.round(8 / u));
+  const L = Math.round((rd.cssW - (pw + 2) * u) / 2), T = Math.round(y);
+  hudBar(ctx, L, T, pw, ph, u, barFill(k, pw), trail != null ? barFill(Math.max(boss.hp, trail) / boss.maxHp, pw) : 0,
+    { edge: '#c9a86a', back: '#1a0d10', fill: enraged ? '#ff3b2a' : '#c0392b', lit: enraged ? '#ff7a5e' : '#e0574a', trail: '#f2ece4' });
+  const at = boss.tcfg.enrageAt;
+  if (at) { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(L + (1 + Math.round(at * pw)) * u, T + u, u, ph * u); }
+  const s = boss.ai || {}, q = s.quest !== undefined ? s.quest : boss.tcfg.quest, B = T + (ph + 2) * u;
+  if (!q) return;
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.textBaseline = 'top';
+  if (s.qphase === 'exposed') { ctx.fillStyle = '#ffe08a'; ctx.fillText(t('boss.exposed'), rd.cssW / 2, B + 4); }
+  else if (q === 'guard' && boss.guard > 0) {
+    hudBar(ctx, L, B + u, pw, 1, u, barFill(boss.guard / boss.guardMax, pw), 0, { edge: '#6a6458', back: '#20242c', fill: '#d8c070', lit: '#d8c070', trail: '#d8c070' });
+    ctx.fillStyle = '#e8d9a8'; ctx.fillText(t('boss.guard'), rd.cssW / 2, B + 4 * u + 3);
+  } else if (boss.immune) { ctx.fillStyle = '#9fd8ff'; ctx.fillText(t(q === 'minions' ? 'boss.immuneMinions' : q === 'clones' ? 'boss.immuneClones' : 'boss.immuneSigils'), rd.cssW / 2, B + 4); }
+  else if (q === 'backWeak') { ctx.fillStyle = '#a8c8e8'; ctx.fillText(t('boss.backWeak'), rd.cssW / 2, B + 4); }
+  ctx.textBaseline = 'bottom';
+}
+
 // arrow at the screen edge pointing to an open exit that is off-screen
 export function drawExitArrow(rd, d) {
   const ex = d.exit;
@@ -103,6 +135,7 @@ export function drawExitArrow(rd, d) {
   const ky = (rd.cssH / 2 - m) / Math.max(1e-6, Math.abs(Math.sin(ang)));
   const k = Math.min(kx, ky);
   const x = cx + Math.cos(ang) * k, y = cy + Math.sin(ang) * k;
+  if (exitArrowPx(rd.ctx, x, y, ang, pxU(rd), performance.now() / 1000)) return;
   const ctx = rd.ctx, pulse = 1 + Math.sin(performance.now() / 150) * 0.12;
   ctx.save();
   ctx.translate(x, y);
@@ -132,7 +165,16 @@ export function drawCombo(rd, combo, mult = 1) {
   ctx.font = 'bold 34px system-ui, sans-serif';
   ctx.lineWidth = 4;
   ctx.strokeStyle = '#000';
-  const x = rd.cssW - 24, y = Math.max(70, rd.cssH * 0.26);
+  const x = rd.cssW - 24, y = Math.max(70, rd.cssH * 0.26), u = pxU(rd);
+  if (hudText(ctx, combo.count, x, y, u * 2, [255, 210, 138], 'right')) { // pixels: the count twice the size, COMBO, the multiplier
+    hudText(ctx, 'COMBO', x, y + 9 * u, u, [201, 168, 106], 'right');
+    if (mult > 1) {
+      const heat = Math.round(Math.min(1, (mult - 1) / 1.5) * 10) / 10;
+      hudText(ctx, `X${mult.toFixed(2)}`, x, y + 16 * u, u, [255, Math.round(210 - heat * 130), Math.round(120 - heat * 90)], 'right');
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
   ctx.strokeText(String(combo.count), x, y);
   ctx.fillStyle = '#ffd28a';
   ctx.fillText(String(combo.count), x, y);

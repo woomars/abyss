@@ -4,11 +4,10 @@
 // Non-directional skills fire on press. Directional skills (rush, blade wave): press, drag to aim,
 // release to fire; a plain tap goes at the nearest enemy (the way the hero runs when there is none).
 import { tr, t } from '../i18n/index.js';
+import { skillIcon, buttonFace, textSvg } from '../look/pixel/pixelSvg.js';
 
-const ICONS = {
-  spin: '⟳', rushStrike: '⇧',
-  bladeWave: '<svg class="wv-ic" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#9fd8ff" stroke-width="1.6" stroke-linejoin="round"><path d="M2.0 25.0 L10.0 25.0 Q9.6 18.6 3.2 16.2 Q4.8 21.0 2.0 25.0 Z"/><path d="M8.0 25.0 L20.0 25.0 Q19.4 15.4 9.8 11.8 Q12.2 19.0 8.0 25.0 Z"/><path d="M14.0 25.0 L31.0 25.0 Q30.1 11.4 16.6 6.3 Q19.9 16.5 14.0 25.0 Z"/></g></svg>', // 질풍 베기: three shark-fin outlines, small to large — a gale in flight (still image)
-};
+const ICONS = { spin: skillIcon('spin'), rushStrike: skillIcon('jump'), bladeWave: skillIcon('wave') }; // pixel icons, 16 x 16 shown twice the size
+const FACE = buttonFace();
 
 export class SkillButtons {
   constructor(root, skills, { toLocal = (x, y) => ({ x, y }), cfg } = {}) {
@@ -24,7 +23,7 @@ export class SkillButtons {
       const b = document.createElement('button');
       b.className = `skill interactive skill-${i}`;
       b.setAttribute('aria-label', tr(s.name));
-      b.innerHTML = `<span class="icon">${ICONS[s.id] || '★'}</span><span class="cd"></span><span class="label">${tr(s.name)}</span>`;
+      b.innerHTML = `<span class="face">${FACE}</span><span class="icon">${ICONS[s.id] || '★'}</span><span class="cd"></span><span class="label">${tr(s.name)}</span>`;
       this.el.appendChild(b);
       const ui = { b, cd: b.querySelector('.cd'), last: '', aiming: null };
       this.bind(ui, i);
@@ -189,7 +188,7 @@ export class SkillButtons {
       ui.last = key;
       ui.b.style.setProperty('--cd', pct + '%');
       ui.b.classList.toggle('cooling', pct > 0);
-      ui.cd.textContent = txt;
+      ui.cd.innerHTML = txt ? textSvg(txt, '#ffffff', 4) : ''; // seconds left in the pixel font
     }
   }
 }

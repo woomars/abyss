@@ -1,6 +1,7 @@
 // Draws the pixel-art sheets where there are some; each function returns false (or null) when its sheet
 // is not there, and the caller draws its old Canvas shape instead.
 import { WORLD, ready, dir8, face, loop } from './PixelArt.js';
+import { FONT3 } from './pixelSvg.js';
 
 // enemy type -> its sheet and animation names (types not here keep their Canvas shapes)
 export const ENEMY = {
@@ -867,4 +868,51 @@ export function pillarPx(rd, p, floor = 1) {
     if (e > 0.97) return [...C.joint, 1]; // a crack
     return [c[0] - d, c[1] - d, c[2] - d, 1];
   }), Math.round(p.x / WORLD) * WORLD, Math.round(p.y / WORLD) * WORLD);
+}
+
+// ---- HUD drawn as pixels (ui-hud): bars on the pixel grid, the 3x5 font with a dark rim, the exit arrow ----
+const HUD_INK = [20, 15, 26];
+// a bar on the pixel grid: frame top-left at (L, T), w x h pixels inside, u = one pixel; red / trail = pixels filled;
+// c = { edge, back, fill, lit, trail } (lit: the fill's top row); the frame's corners are left out
+export function hudBar(ctx, L, T, w, h, u, red, trail, c) {
+  const r = (x, y, ww, hh, col) => { ctx.fillStyle = col; ctx.fillRect(L + x * u, T + y * u, ww * u, hh * u); };
+  r(1, 0, w, 1, c.edge); r(1, h + 1, w, 1, c.edge); r(0, 1, 1, h, c.edge); r(w + 1, 1, 1, h, c.edge);
+  r(1, 1, w, h, c.back);
+  if (trail > red) r(1 + red, 1, trail - red, h, c.trail);
+  if (red > 0) { r(1, 1, red, h, c.fill); if (h > 1) r(1, 1, red, 1, c.lit); }
+}
+export const barFill = (k, w) => (k > 0 ? Math.max(1, Math.round(Math.min(1, k) * w)) : 0); // pixels filled, one at least while alive
+
+// a string in the 3x5 font, colour rgb, 1-pixel dark rim; u = one pixel; (x, y): the anchor by align, y the middle
+export function hudText(ctx, str, x, y, u, rgb, align = 'left') {
+  const chars = [...String(str)], W = chars.length * 4 - 1;
+  const on = (px, py) => {
+    const X = Math.floor(px), Y = Math.floor(py), g = FONT3[chars[Math.floor(X / 4)]];
+    return X >= 0 && X < W && Y >= 0 && Y < 5 && X % 4 < 3 && !!g && g[Y * 3 + (X % 4)] === '#';
+  };
+  const m = mask(['txt', str, rgb.join(',')].join('|'), [0, W, 0, 5], (px, py) => on(px, py) || on(px - 1, py) || on(px + 1, py) || on(px, py - 1) || on(px, py + 1),
+    (px, py) => [...(on(px, py) ? rgb : HUD_INK), 1]);
+  if (!m) return false;
+  const left = align === 'right' ? x - W * u : align === 'center' ? x - (W * u) / 2 : x;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(m.cv, Math.round(left + m.x0 * u), Math.round(y - 2.5 * u + m.y0 * u), m.w * u, m.h * u);
+  return true;
+}
+
+// the arrow at the screen edge to an exit off-screen: gold with a lit half and a dark rim, 128 ways, nudged
+// one pixel back and forth along its way (t in seconds); u = one pixel
+export function exitArrowPx(ctx, x, y, ang, u, t) {
+  const as = angStep(ang), A = (as * Math.PI) / 64, c = Math.cos(A), s = Math.sin(A);
+  const cr = (a, b, px, py) => (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]);
+  const tri = (px, py, a, b, d) => { const d1 = cr(a, b, px, py), d2 = cr(b, d, px, py), d3 = cr(d, a, px, py); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
+  const TIP = [6, 0], UP = [-4, -4.6], NOTCH = [-1.4, 0], DN = [-4, 4.6];
+  const loc = (px, py) => [px * c + py * s, -px * s + py * c];
+  const inA = (px, py) => { const [a, b] = loc(px, py); return tri(a, b, TIP, UP, NOTCH) || tri(a, b, TIP, NOTCH, DN); };
+  const m = mask(['exit', as].join('|'), [-7, 7, -7, 7], (px, py) => inA(px, py) || inA(px - 1, py) || inA(px + 1, py) || inA(px, py - 1) || inA(px, py + 1),
+    (px, py) => (!inA(px, py) ? [0, 0, 0, 1] : loc(px, py)[1] < 0 ? [255, 240, 196, 1] : [255, 217, 138, 1]));
+  if (!m) return false;
+  const bob = Math.round(Math.sin(t / 0.15)) * u;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(m.cv, Math.round(x + c * bob + m.x0 * u), Math.round(y + s * bob + m.y0 * u), m.w * u, m.h * u);
+  return true;
 }

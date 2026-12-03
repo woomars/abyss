@@ -14,7 +14,13 @@ export class Hazards {
   clear() { this.list.length = 0; }
 
   // an enemy's own warned attack: while it is out the enemy cannot riposte (Enemy.warnOwn)
-  warn(owner, delay) { if (owner && delay > 0) owner.warnOwn = Math.max(owner.warnOwn || 0, delay); }
+  // warnMax (its whole warning) and warnDir (its way) let the look time the windup frames
+  warn(owner, delay, dir = null) {
+    if (!owner || !(delay > 0)) return;
+    owner.warnMax = Math.max(owner.warnOwn > 0 ? owner.warnMax || 0 : 0, delay);
+    owner.warnOwn = Math.max(owner.warnOwn || 0, delay);
+    if (dir) owner.warnDir = dir;
+  }
 
   // style: 'arrow' (archers) or 'bolt' (boss magic and shots) — same flight, different look
   // home: turn rate (rad/s) toward the player for the first homeTime seconds. shooter: the boss type that fired
@@ -39,12 +45,12 @@ export class Hazards {
   // when it dies or is stunned. Boss fields, bomber blasts and arrows have no owner: once out, they stay.
   // a straight band from (x, y) along dir (charge paths, sniper lines); damage 0 = warning only
   line({ x, y, dir, length, width, delay, damage = 0, owner = null, anchor = false }) {
-    this.warn(owner, delay);
+    this.warn(owner, delay, dir);
     this.list.push({ kind: 'line', x, y, dir, length, width, radius: length, delay, damage, t: 0, done: false, tell: !(damage > 0), owner, anchor });
   }
 
   cone({ x, y, dir, radius, arcDeg, delay, damage, owner = null, anchor = false }) {
-    this.warn(owner, delay);
+    this.warn(owner, delay, dir);
     this.list.push({ kind: 'cone', x, y, dir, radius, arcDeg, delay, damage, t: 0, done: false, tell: !(damage > 0), owner, anchor });
   }
 

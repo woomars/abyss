@@ -28,6 +28,7 @@ export const archerAI = {
           speed: t.arrowSpeed, radius: t.arrowRadius, damage: e.attack, range: t.arrowRange,
         });
         game.events.emit('enemyShoot', { enemy: e, pos: { x: e.pos.x, y: e.pos.y } });
+        e.blowTime = 0.2; // the look: the loosing frame
       }
       return { x: 0, y: 0 };
     }

@@ -3,10 +3,19 @@
 import { WORLD, ready, dir8, face, loop } from './PixelArt.js';
 import { FONT3 } from './pixelSvg.js';
 
-// enemy type -> its sheet and animation names (types not here keep their Canvas shapes)
+// enemy type -> its sheet and animation names (types not here keep their Canvas shapes). anims: every one it
+// plays (each in three ways, or one when still: no facing); walk/idle: its moving and standing loops
 export const ENEMY = {
-  soldier: { key: 'skel', shadow: 'shadow', slash: 'slashS', wind: 'wind', strike: 'strike', stun: 'hurt' },
-  elite: { key: 'orc', shadow: 'shadowBig', slash: 'slashE', wind: 'windCleave', strike: 'strikeCleave', stun: 'stagger' },
+  soldier: { key: 'skel', shadow: 'shadow', slash: 'slashS', wind: 'wind', strike: 'strike', stun: 'hurt', anims: ['lungeWind', 'lunge'] },
+  elite: { key: 'orc', shadow: 'shadowBig', slash: 'slashE', wind: 'windCleave', strike: 'strikeCleave', stun: 'stagger', anims: ['lungeWind', 'lunge'] },
+  spearman: { key: 'spear', shadow: 'shadow', stun: 'hurt', anims: ['wind', 'strike', 'recover'] },
+  shieldbearer: { key: 'shield', shadow: 'shadow', stun: 'stun', anims: ['wind', 'strike'] },
+  archer: { key: 'goblin', shadow: 'shadow', stun: 'hurt', anims: ['aim', 'shoot'] },
+  shaman: { key: 'shaman', shadow: 'shadow', stun: 'hurt', anims: ['shield', 'curse'] },
+  wraith: { key: 'wraith', shadow: 'shadow', stun: 'hurt', walk: 'float', idle: 'float', anims: ['vanish', 'appear', 'cast'] },
+  slime: { key: 'slime', shadow: 'shadowBig', stun: 'hurt', walk: 'crawl', idle: 'wobble', still: true, anims: ['crouch', 'fly', 'land'] },
+  bomber: { key: 'bomber', shadow: 'shadow', stun: 'hurt', walk: 'run', anims: ['lit'] },
+  sigil: { key: 'sigil', stun: 'hurt', walk: 'spin', idle: 'spin', still: true, centre: true, anims: [] },
 };
 const SLASH_R = { slashP: 46, slashS: 33, slashE: 49 }; // the crescent's radius in sheet pixels (art.py slash_frames)
 const DOLL_GRADE = (g) => (g === 'set' ? 'legendary' : g); // no set designs drawn yet
@@ -191,27 +200,57 @@ export function hurtPx(rd, game, x, y, k) {
   return heroTintPx(rd, game, x, y + p.radius * FEET, f, loop(rd.px.doll.a.anims['hurt_' + f.d], 10, performance.now() / 1000), '#ff3a2a', 0.55 * k);
 }
 
-// a skeleton soldier or an orc warrior (false for every other kind)
+// the common mobs drawn from their sheets (false for every other kind: bosses, clones, the buff shaman)
 export function drawEnemyPx(rd, game, e, x, y, flash) {
   const m = ENEMY[e.type];
   if (!m || e.cloneOf) return false;
   const s = rd.px.get(m.key);
   if (!s) return false;
-  const a = s.a, pp = game.player.pos, t = performance.now() / 1000 + (e.id || 0) * 0.37;
-  const to = e.windupDir || { x: pp.x - e.pos.x, y: pp.y - e.pos.y };
-  const f = face(Math.atan2(to.y, to.x));
-  const anim = (name) => a.anims[`${name}_${f.d}`];
-  const at = (l, k) => l[Math.max(0, Math.min(l.length - 1, Math.floor(k * l.length)))];
   if (e.dying) return true; // dead: gone at once (the burst shows it), no fallen body left like a grave
-  let n;
-  if (e.stunTime > 0) n = loop(anim(m.stun), 6, t);
-  else if (e.strikeTime > 0) n = loop(anim(m.strike), 10, t);
-  else if (e.windupTime > 0) n = at(anim(m.wind), 1 - e.windupTime / Math.max(1e-6, e.windupMax));
-  else if (flash) n = anim('hurt')[0];
-  else if (Math.hypot(e.pos.x - e.prevPos.x, e.pos.y - e.prevPos.y) > 0.01) n = loop(anim('walk'), 8, t);
-  else n = loop(anim('idle'), 2, t);
-  const feet = y + e.radius * FEET, k = e.mods.size || 1; // drawn at its size (enhanced: bigger), as its hit circle
-  if (!e.dying) shadow(rd, m.shadow, x, feet, k);
+  const a = s.a, pp = game.player.pos, t = performance.now() / 1000 + (e.id || 0) * 0.37, ai = e.ai || {}, A = e.root.ai || {};
+  const warn = e.warnOwn > 0, blow = e.blowTime > 0, wk = warn ? 1 - e.warnOwn / Math.max(1e-6, e.warnMax || e.warnOwn) : 0;
+  // it looks the way it strikes (its swing, its warned attack, its aim), else the way it walks, else at the hero
+  // (a shieldbearer: where its shield is). windupDir outlives its swing: only while it swings
+  const mx = e.pos.x - e.prevPos.x, my = e.pos.y - e.prevPos.y, walks = Math.hypot(mx, my) > 0.01 && !(Math.hypot(e.vel.x, e.vel.y) > 20);
+  const toHero = { x: pp.x - e.pos.x, y: pp.y - e.pos.y };
+  const to = e.windupTime > 0 || (e.strikeTime > 0 && !(e.angerTime > 0)) ? e.windupDir || toHero
+    : (warn || blow) && e.warnDir ? e.warnDir : ai.aim > 0 && ai.aimDir ? ai.aimDir
+    : e.stunTime > 0 || e.strikeTime > 0 || !walks ? toHero : { x: mx, y: my };
+  const f = m.still ? { d: '', flip: false } : face(e.type === 'shieldbearer' && ai.face != null ? ai.face : Math.atan2(to.y, to.x));
+  const full = (name) => (m.still ? name : `${name}_${f.d}`), anim = (name) => a.anims[full(name)];
+  let fxName = null, fxJ = 0; // the anim and frame picked: its attack motion (<key>Fx: crescent, streak, rings) has the same
+  const pick = (name, j) => { fxName = full(name); fxJ = j; return anim(name)[j]; };
+  const at = (name, k) => pick(name, Math.max(0, Math.min(anim(name).length - 1, Math.floor(k * anim(name).length))));
+  const lp = (name, fps) => pick(name, Math.floor(t * fps) % anim(name).length);
+  let n = null;
+  if (e.stunTime > 0) n = lp(m.stun, 6);
+  else if (e.type === 'soldier' || e.type === 'elite') {
+    if (e.strikeTime > 0) n = lp(m.strike, 10);
+    else if (e.windupTime > 0) n = at(m.wind, 1 - e.windupTime / Math.max(1e-6, e.windupMax));
+    else if (warn) n = at('lungeWind', wk); // its first strike: the lunge, over the warned cone
+    else if (blow) n = at('lunge', 0);
+  } else if (e.type === 'spearman') n = warn ? at('wind', wk) : blow ? at('strike', 0) : ai.hold > 0 ? at('recover', 0) : null;
+  else if (e.type === 'shieldbearer') n = warn ? at('wind', wk) : blow ? at('strike', 0) : null;
+  else if (e.type === 'archer') n = ai.aim > 0 ? at('aim', 1 - ai.aim / e.tcfg.windup) : blow ? at('shoot', 0) : null;
+  else if (e.type === 'shaman') n = warn || blow ? lp('curse', 6) : A.shaman && ai.bubble > A.shaman.bubbleEvery - 0.4 && ai.bubble <= A.shaman.bubbleEvery ? lp('shield', 6) : null;
+  else if (e.type === 'wraith') {
+    if (ai.phase === 'out' || ai.phase === 'in') { rd.ctx.globalAlpha = 1; n = ai.phase === 'out' ? at('vanish', 1 - e.fade) : at('appear', e.fade); } // it squeezes away instead of fading
+    else if (ai.phase === 'cast') n = lp('cast', 6);
+  } else if (e.type === 'slime') {
+    const L = ai.leap, S = A.slime;
+    if (L && S) n = L.t > S.fly ? at('crouch', 1 - (L.t - S.fly) / S.crouch) : at('fly', 0);
+    else if (blow) n = at('land', 0);
+  } else if (e.type === 'bomber' && (ai.warned || ai.fuse < 1.2)) n = lp('lit', ai.fuse < 0.6 ? 16 : 8);
+  if (n == null) {
+    if (flash) n = pick('hurt', 0);
+    else if (Math.hypot(e.pos.x - e.prevPos.x, e.pos.y - e.prevPos.y) > 0.01) n = lp(m.walk || 'walk', 8);
+    else n = lp(m.idle || 'idle', m.idle === 'spin' ? 8 : m.idle ? 4 : 2);
+  }
+  // feet below the hit centre (a sigil lies flat on the floor: its centre is its hit centre)
+  const feet = m.centre ? y : y + e.radius * FEET, k = e.mods.size || 1; // drawn at its size (enhanced: bigger), as its hit circle
+  if (m.shadow) shadow(rd, m.shadow, x, feet, k);
+  const mo = rd.px.get(m.key + 'Fx'), ml = mo && mo.a.anims[fxName];
+  if (ml) rd.px.frame(rd.ctx, mo.a, mo.img, ml[fxJ], x, feet, f.flip, k); // the motion under the body, as far as the attack reaches
   rd.px.frame(rd.ctx, a, flash && ready(s.white) ? s.white : e.mods.enhanced ? darkOf(s) : s.img, n, x, feet, f.flip, k);
   if (e.strikeTime > 0 && !e.dying) { // its swing: the crescent over its reach
     const sl = rd.px.get(m.slash);

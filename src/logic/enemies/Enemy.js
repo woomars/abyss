@@ -46,6 +46,7 @@ export class Enemy {
     this.special = false; // 원거리·특수 적 (pressure.json aggro.always): always 선공, never a riposte
     this.hits = 0;
     this.warnOwn = 0; // > 0: a warned attack of its own is still on the floor (Hazards)
+    this.blowTime = 0; // > 0: its warned attack (or shot) just went off: the look shows the blow
     this.minionCd = this.mods.minion ? this.root.minion.attackEvery[0] * 0.5 : 0;
     this.brain = AI[this.tcfg.ai] || null;
     // melee types with a rhythm mix the beats of their counters (stage from the floor)
@@ -91,6 +92,7 @@ export class Enemy {
     this.riposteCd = 0;
     this.firstHold = 0;
     this.warnOwn = 0;
+    this.blowTime = 0;
     this.riposteAimIn = 0;
     this.wasInReach = true; // waking up next to the player is not "stepping in"
     if (this.mods.minion) this.minionCd = this.root.minion.attackEvery[0];
@@ -232,7 +234,8 @@ export class Enemy {
       if (this.riposteAimIn <= 0) { const dx = playerPos.x - this.pos.x, dy = playerPos.y - this.pos.y, d = Math.hypot(dx, dy) || 1; this.riposteDir = { x: dx / d, y: dy / d }; }
     }
     if (this.firstHold > 0) this.firstHold -= dt;
-    if (this.warnOwn > 0) this.warnOwn -= dt;
+    if (this.blowTime > 0) this.blowTime -= dt;
+    if (this.warnOwn > 0) { this.warnOwn -= dt; if (this.warnOwn <= 0) this.blowTime = 0.25; }
     if (this.stunTime > 0) this.stunTime = Math.max(0, this.stunTime - dt);
     if (this.angerTime > 0) this.angerTime -= dt;
     if (!this.dying && this.canRiposte && this.stunTime <= 0) this.updateRiposte(playerPos, playerRadius, onAttack, onStrike, game ? game.combat.inCombat : true);

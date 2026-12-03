@@ -257,7 +257,7 @@ export function drawEnemyPx(rd, game, e, x, y, flash) {
     if (sl) {
       const reach = e.radius + (e.tcfg.attackRange || 0) + game.player.radius;
       const l = sl.a.anims[`d${dir8(Math.atan2(to.y, to.x))}`];
-      rd.px.frame(rd.ctx, sl.a, sl.img, at(l, 1 - e.strikeTime / 0.18), x, y, false, reach / (SLASH_R[m.slash] * WORLD / sl.a.res));
+      rd.px.frame(rd.ctx, sl.a, sl.img, l[Math.max(0, Math.min(l.length - 1, Math.floor((1 - e.strikeTime / 0.18) * l.length)))], x, y, false, reach / (SLASH_R[m.slash] * WORLD / sl.a.res));
     }
   }
   return true;

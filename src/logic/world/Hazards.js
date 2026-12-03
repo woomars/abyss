@@ -13,6 +13,9 @@ export class Hazards {
 
   clear() { this.list.length = 0; }
 
+  // an enemy's own warned attack: while it is out the enemy cannot riposte (Enemy.warnOwn)
+  warn(owner, delay) { if (owner && delay > 0) owner.warnOwn = Math.max(owner.warnOwn || 0, delay); }
+
   // style: 'arrow' (archers) or 'bolt' (boss magic and shots) — same flight, different look
   // home: turn rate (rad/s) toward the player for the first homeTime seconds. shooter: the boss type that fired
   // it (only the look uses it: each boss's own colours)
@@ -22,11 +25,13 @@ export class Hazards {
 
   // follow: the circle tracks the player until lockAt, then stays put for the rest of its warning
   circle({ x, y, radius, delay, damage, follow = false, lockAt = 0, owner = null, anchor = false }) {
+    this.warn(owner, delay);
     this.list.push({ kind: 'circle', x, y, radius, delay, damage, t: 0, done: false, follow, lockAt, tell: !(damage > 0), owner, anchor });
   }
 
   // a ring-shaped zone between r0 and r1 around (x, y) (sequential area attacks)
   annulus({ x, y, r0, r1, delay, damage, owner = null, anchor = false }) {
+    this.warn(owner, delay);
     this.list.push({ kind: 'annulus', x, y, r0, r1, radius: r1, delay, damage, t: 0, done: false, tell: !(damage > 0), owner, anchor });
   }
 
@@ -34,10 +39,12 @@ export class Hazards {
   // when it dies or is stunned. Boss fields, bomber blasts and arrows have no owner: once out, they stay.
   // a straight band from (x, y) along dir (charge paths, sniper lines); damage 0 = warning only
   line({ x, y, dir, length, width, delay, damage = 0, owner = null, anchor = false }) {
+    this.warn(owner, delay);
     this.list.push({ kind: 'line', x, y, dir, length, width, radius: length, delay, damage, t: 0, done: false, tell: !(damage > 0), owner, anchor });
   }
 
   cone({ x, y, dir, radius, arcDeg, delay, damage, owner = null, anchor = false }) {
+    this.warn(owner, delay);
     this.list.push({ kind: 'cone', x, y, dir, radius, arcDeg, delay, damage, t: 0, done: false, tell: !(damage > 0), owner, anchor });
   }
 
@@ -45,6 +52,7 @@ export class Hazards {
   // a patch of ground that stays (cracks, curses): after delay it hurts every tick while the player
   // stands in it, for duration. Once laid it outlives its caster.
   pool({ x, y, radius, delay = 0, duration, tick, damage, owner = null, style = 'crack' }) {
+    this.warn(owner, delay);
     const h = { kind: 'pool', x, y, radius, delay, duration, tick, damage, t: 0, next: 0, owner, style };
     this.list.push(h);
     return h;
@@ -53,6 +61,7 @@ export class Hazards {
   // a line that sweeps from its caster: angle (rad) is turned by the pattern each step; a warning for
   // delay, then it hurts for duration (once per 0.5 s). Pillars shield; a dead or stunned caster drops it.
   beam({ owner, angle, length, width, delay, duration, damage }) {
+    this.warn(owner, delay);
     const h = { kind: 'beam', owner, x: owner.pos.x, y: owner.pos.y, angle, dir: { x: Math.cos(angle), y: Math.sin(angle) }, length, width, radius: length, delay, duration, damage, t: 0, cd: 0 };
     this.list.push(h);
     return h;

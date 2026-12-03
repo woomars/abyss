@@ -41,8 +41,10 @@ export class Enemy {
     this.riposteArm = 0;    // > 0: the cone is shown but cannot strike yet
     this.wasInReach = false;
     this.firstHold = 0; // > 0: standing still behind its own first-strike warning (9.2)
-    this.aggressive = true; // 선공몹: attacks on its own; a calm one (false) waits until it is hit (EnemyManager)
-    this.woken = false; // a calm one that was hit: it fights back (riposte, its own attacks) but never strikes first with a warning
+    this.firstMob = true; // 선공몹: attacks on its own; a calm one (false) waits until it is hit (EnemyManager). Read through aggressive
+    this.aggroRate = null; // its type's share of 선공몹 on this floor: rolled again on every blow (EnemyManager)
+    this.hits = 0;
+    this.warnOwn = 0; // > 0: a warned attack of its own is still on the floor (Hazards)
     this.minionCd = this.mods.minion ? this.root.minion.attackEvery[0] * 0.5 : 0;
     this.brain = AI[this.tcfg.ai] || null;
     // melee types with a rhythm mix the beats of their counters (stage from the floor)
@@ -69,6 +71,9 @@ export class Enemy {
   get targetable() { return this.alive && !this.dying && !this.hidden; }
   get canRiposte() { return !!(this.tcfg.riposte || this.mods.riposte); }
   get meleeArc() { const m = this.root.meleeArc; return m ? (this.isElite ? m.eliteArc : m.arc) : 90; } // width of a plain swing (deg)
+  // 선공 and riposte never at once: while the riposte cone is up it does not attack on its own
+  get aggressive() { return this.firstMob && !(this.angerTime > 0); }
+  set aggressive(v) { this.firstMob = v; }
   get riposteWindow() { return this.mods.riposteWindow || this.root.counterWindow || 1; }
 
   // stunned: hold still for t, and forget every attack in progress (anger, counter, windup, timers)
@@ -84,6 +89,7 @@ export class Enemy {
     this.lunge = 0;
     this.riposteCd = 0;
     this.firstHold = 0;
+    this.warnOwn = 0;
     this.riposteAimIn = 0;
     this.wasInReach = true; // waking up next to the player is not "stepping in"
     if (this.mods.minion) this.minionCd = this.root.minion.attackEvery[0];
@@ -101,8 +107,9 @@ export class Enemy {
   // passDir: the way the dashing hero went (a shieldbearer blocks a dash from its front)
   takeHit({ damage, knockDir, knockback, stagger, noRiposte = false, passDir = null }) {
     this.lastBlocked = null;
-    if (!this.aggressive) this.woken = true;
-    this.aggressive = true; // struck: a calm mob turns on the hero
+    // struck: 선공몹 or not is rolled again (from its id and hit count, so the game rng is not drawn); never kept to its death
+    this.hits++;
+    this.firstMob = this.aggroRate == null || ((this.id * 0.7548777 + this.hits * 0.618034) % 1) < this.aggroRate;
     if (this.immune) { damage = 0; this.lastBlocked = 'immune'; this.struck = true; } // a boss quest: minions or sigils still stand (struck: an assassin found among its clones)
     else if (this.guard > 0) { // a warrior's guard soaks blows until it breaks; what is left over goes through
       const soak = Math.min(this.guard, damage);
@@ -137,7 +144,7 @@ export class Enemy {
       return { killed: true };
     }
     if (noRiposte) return { killed: false }; // a wraith blow: no anger, and a window the hero opened stays as it was
-    if (this.canRiposte && this.stunTime <= 0) {
+    if (this.canRiposte && this.stunTime <= 0 && !(this.warnOwn > 0)) { // its own warned attack is out: no riposte
       this.angerTime = this.riposteWindow;
       this.wasInReach = true; // the strike that angered it does not count as stepping in
       this.riposteDir = null; // aimed at the hero a moment later (any blow, skills too)
@@ -157,7 +164,7 @@ export class Enemy {
     const inReach = this.inReach(playerPos, playerRadius);
     const entered = inReach && !this.wasInReach;
     this.wasInReach = inReach;
-    if (!entered || !dashing || this.angerTime <= 0 || this.riposteCd > 0 || this.hidden || this.riposteArm > 0) return;
+    if (!entered || !dashing || this.angerTime <= 0 || this.riposteCd > 0 || this.hidden || this.riposteArm > 0 || this.warnOwn > 0) return;
     if (!this.inRiposteCone(playerPos)) return;
     this.riposteCd = (this.root.riposte && this.root.riposte.cooldown) || 0.6;
     this.strikeTime = 0.18;
@@ -224,6 +231,7 @@ export class Enemy {
       if (this.riposteAimIn <= 0) { const dx = playerPos.x - this.pos.x, dy = playerPos.y - this.pos.y, d = Math.hypot(dx, dy) || 1; this.riposteDir = { x: dx / d, y: dy / d }; }
     }
     if (this.firstHold > 0) this.firstHold -= dt;
+    if (this.warnOwn > 0) this.warnOwn -= dt;
     if (this.stunTime > 0) this.stunTime = Math.max(0, this.stunTime - dt);
     if (this.angerTime > 0) this.angerTime -= dt;
     if (!this.dying && this.canRiposte && this.stunTime <= 0) this.updateRiposte(playerPos, playerRadius, onAttack, onStrike, game ? game.combat.inCombat : true);
@@ -267,7 +275,7 @@ export class Enemy {
       const mc = this.mods.minion ? this.root.minion : null;
       if (mc) this.minionCd -= dt;
       const fs = !mc && game ? this.root.firstStrike : null;
-      if (fs && this.aggressive && !this.woken && d - this.radius - playerRadius <= (this.tcfg.attackRange || 0) + fs.reach && this.firstStrike(dt, game, dx / (d || 1), dy / (d || 1), fs)) {
+      if (fs && this.aggressive && d - this.radius - playerRadius <= (this.tcfg.attackRange || 0) + fs.reach && this.firstStrike(dt, game, dx / (d || 1), dy / (d || 1), fs)) {
         // a warned cone at the hero, on its own (9.2)
       } else if (mc && this.minionCd <= 0 && d - this.radius - playerRadius <= mc.engageRange) {
         // minion: show the swing whether or not the player is in reach yet, then leap and strike

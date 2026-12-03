@@ -31,7 +31,8 @@ export class EnemyManager {
     const ag = this.cfg.aggro && this.cfg.aggro.byType && this.cfg.aggro.byType[type];
     if (ag && !e.isBoss && !e.mods.minion) {
       const floor = (this.game && this.game.dungeon && this.game.dungeon.floor) || 1;
-      e.aggressive = ((e.id * 0.7548777) % 1) < ag[Math.min(ag.length - 1, Math.floor((floor - 1) / 20))]; // from its id: the game rng is not drawn
+      e.aggroRate = ag[Math.min(ag.length - 1, Math.floor((floor - 1) / 20))];
+      e.aggressive = ((e.id * 0.7548777) % 1) < e.aggroRate; // from its id: the game rng is not drawn (rolled again on every hit: Enemy.takeHit)
     }
     e.pos = this.arena.resolveCircle(e.pos, e.radius).pos;
     e.prevPos = { x: e.pos.x, y: e.pos.y };

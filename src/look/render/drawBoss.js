@@ -1,7 +1,8 @@
 import { tr } from '../../i18n/index.js';
+import { founderPx } from '../pixel/drawPixel.js';
 
 // boss: heavy octagon body with horns; glows red when enraged
-export function drawBossBody(rd, e, x, y, fill) {
+export function drawBossBody(rd, e, x, y, fill, game = null) {
   if (e.hidden) { // in the smoke (assassin): only a faint puff where it was
     const ctx = rd.ctx;
     ctx.beginPath();
@@ -38,7 +39,7 @@ export function drawBossBody(rd, e, x, y, fill) {
     ctx.strokeStyle = 'rgba(160,200,235,0.85)'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(x, y, rr * 1.2, e.ai.face - half, e.ai.face + half); ctx.stroke();
   }
-  if (shape === 'knight') { drawFounder(rd, e, x, y); return; }
+  if (shape === 'knight') { if (!founderPx(rd, game, e, x, y, fill === '#ffffff')) drawFounder(rd, e, x, y); return; }
   ctx.beginPath();
   if (shape === 'robed') { // mage: tall robe with a hood point
     ctx.moveTo(x, y - r * 1.25); ctx.lineTo(x + r * 0.95, y + r); ctx.lineTo(x - r * 0.95, y + r); ctx.closePath();
@@ -105,7 +106,8 @@ export function drawFounderDeath(rd, game) {
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.translate(x, y); ctx.scale(1, 1 - 0.25 * k); ctx.translate(-x, -y);
-  drawFounder(rd, { radius: d.boss.radius, ai: null, airborne: false }, x, y);
+  const ghost = { radius: d.boss.radius, ai: null, airborne: false };
+  if (!founderPx(rd, game, ghost, x, y, false)) drawFounder(rd, ghost, x, y);
   ctx.restore();
   if (d.phase === 'fade') {
     const r = d.boss.radius * (1 + 2 * (1 - fade));

@@ -77,7 +77,7 @@ export function drawEnemies(rd, game, alpha) {
       }
     } else if (ai === 'clone' && e.cloneOf) { // an assassin's decoy: drawn exactly as its boss, so only hitting tells them apart
       const b = e.cloneOf;
-      drawBossBody(rd, b, x + wob, y, flash ? '#ffffff' : b.strikeTime > 0 ? '#ff3b30' : rd.lookOf(b).color);
+      drawBossBody(rd, b, x + wob, y, flash ? '#ffffff' : b.strikeTime > 0 ? '#ff3b30' : rd.lookOf(b).color, game);
     } else if (ai === 'sigil') { // a turning magic circle
       const sp = e.ai ? e.ai.spin : 0;
       ctx.save(); ctx.translate(x, y); ctx.rotate(sp);
@@ -106,7 +106,7 @@ export function drawEnemies(rd, game, alpha) {
       ctx.beginPath(); ctx.moveTo(r * 2.6 + jab + 9, 0); ctx.lineTo(r * 2.6 + jab, -4); ctx.lineTo(r * 2.6 + jab, 4); ctx.closePath(); ctx.fill();
       ctx.restore();
     } else if (e.isBoss) {
-      drawBossBody(rd, e, x + wob, y, fill);
+      drawBossBody(rd, e, x + wob, y, fill, game);
     } else {
       ctx.fillRect(x - size / 2 + wob, y - size / 2, size, size);
       ctx.strokeRect(x - size / 2 + wob, y - size / 2, size, size);

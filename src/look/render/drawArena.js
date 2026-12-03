@@ -43,7 +43,9 @@ export function drawRoomObjects(rd, d) {
   const ctx = rd.ctx, t = performance.now() / 1000;
   for (const s of d.spikes || []) { // trap tiles: faint when idle, pulsing red as they warn, spikes when up
     if (!rd.isVisible({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, s.w)) continue;
-    if (trapPx(rd, s.x, s.y, s.w, s.h, s.phase, t)) continue; // drawn as pixels
+    const tc = d.cfg && d.cfg.trap, kk = tc ? (s.clock + s.offset) % tc.period : 0; // how far into its warning / rising
+    const k = !tc ? 1 : s.phase === 'warn' ? (kk - (tc.period - tc.warn - tc.up)) / (tc.warn * 0.35) : s.phase === 'up' ? (kk - (tc.period - tc.up)) / 0.1 : 0;
+    if (trapPx(rd, s.x, s.y, s.w, s.h, s.phase, t, k)) continue; // drawn as pixels
     ctx.fillStyle = s.phase === 'warn' ? `rgba(255,60,40,${0.25 + 0.2 * Math.sin(t * 20)})` : s.phase === 'up' ? 'rgba(90,80,100,0.9)' : 'rgba(120,100,130,0.18)';
     ctx.fillRect(s.x, s.y, s.w, s.h);
     ctx.strokeStyle = s.phase === 'warn' ? 'rgba(255,90,60,0.9)' : 'rgba(150,130,160,0.5)';

@@ -130,14 +130,44 @@ export function drawHeroPx(rd, game, alpha, lift) {
   const worn = game.loadout ? game.loadout.slots : {};
   const sheet = (part) => heroSheet(im, worn, part);
   const blink = p.invuln > 0 && Math.floor(p.invuln * 20) % 2 === 0;
+  let swing = null; // 질풍 베기's swing: the sword turns across the gale's angle
+  rd.fx.effects.slashes.forEachActive((s) => { if (s.wave && !s.blast && (!swing || s.life > swing.life)) swing = s; });
+  const turning = !!game.skills.spin || !!swing; // the held sword is drawn turning instead (spin: drawSpin)
   if (blink) ctx.globalAlpha = 0.45;
   for (const layer of a.order) {
     const [part, side] = layer.split(':');
+    if (turning && part === 'sword') continue;
     if (side && (a.front[part][n] ? 'front' : 'back') !== side) continue;
     const img = sheet(part);
     if (img) rd.px.frame(ctx, a, img, n, x, fy, f.flip, k);
   }
   ctx.globalAlpha = 1;
+  return true;
+}
+
+// the founder (floor 100): the hero himself, everything he wears, drawn twice as wide and twice as tall (his hit
+// circle is twice the hero's too). Leaping: lifted with his shadow left on the floor; hit: a white flash
+export function founderPx(rd, game, e, x, y, flash) {
+  const doll = rd.px.doll;
+  if (!doll || !ready(doll.imgs.body) || !game) return false;
+  const a = doll.a, im = doll.imgs, ctx = rd.ctx, t = performance.now() / 1000, K = 2;
+  const d = (e.ai && e.ai.dir) || { x: game.player.pos.x - x, y: game.player.pos.y - y };
+  const f = face(Math.atan2(d.y, d.x)), anim = (name) => a.anims[`${name}_${f.d}`];
+  let n;
+  if (e.strikeTime > 0) { const l = anim('attack'); n = l[Math.max(0, Math.min(l.length - 1, Math.floor((1 - e.strikeTime / 0.18) * l.length)))]; }
+  else if (e.airborne) n = anim('dash')[0];
+  else if (e.prevPos && e.pos && Math.hypot(e.pos.x - e.prevPos.x, e.pos.y - e.prevPos.y) > 0.01) n = loop(anim('walk'), 9, t);
+  else n = loop(anim('idle'), 2, t);
+  const feet = y + e.radius * FEET, fy = feet - (e.airborne ? 22 : 0);
+  shadow(rd, 'shadow', x, feet, K);
+  const worn = game.loadout ? game.loadout.slots : {};
+  for (const layer of a.order) {
+    const [part, side] = layer.split(':');
+    if (side && (a.front[part][n] ? 'front' : 'back') !== side) continue;
+    const img = heroSheet(im, worn, part);
+    if (img) rd.px.frame(ctx, a, img, n, x, fy, f.flip, K);
+  }
+  if (flash) { ctx.save(); ctx.translate(x, fy); ctx.scale(K, K); heroTintPx(rd, game, 0, 0, f, n, '#ffffff', 0.8); ctx.restore(); }
   return true;
 }
 
@@ -542,21 +572,43 @@ export function floodPx(rd, f) {
   }, () => [255, 42, 26, k]), f.x, f.y);
 }
 
-// the spinning blade at angle a (turn +1 clockwise, -1 back): the sword out to the inner circle, the blue blade
-// wave sweeping the outer ring with a fading tail of trail radians behind, a bright front and outer edge
-export function spinPx(rd, x, y, r, inner, a, trail, pause, turn) {
+// the hero's held sword drawn turning (spin, the gale's swing): its colours follow the weapon worn (grade or set)
+const SWORD_COL = {
+  base: { grip: [90, 58, 36], guard: [154, 106, 58], edge: [100, 64, 30], core: [154, 106, 58] }, // the wooden sword
+  common: { grip: [90, 58, 36], guard: [168, 116, 62], edge: [176, 122, 66], core: [212, 164, 102] },
+  uncommon: { grip: [90, 58, 36], guard: [140, 74, 42], edge: [142, 144, 150], core: [194, 196, 200] },
+  rare: { grip: [90, 58, 36], guard: [124, 132, 142], edge: [154, 162, 172], core: [214, 220, 228] },
+  epic: { grip: [90, 58, 36], guard: [196, 206, 222], edge: [180, 192, 214], core: [255, 255, 255] },
+  legendary: { grip: [90, 58, 36], guard: [228, 173, 44], edge: [242, 210, 122], core: [255, 244, 196] },
+  abyss: { grip: [90, 58, 36], guard: [238, 234, 228], edge: [200, 32, 42], core: [255, 106, 80] },
+  galeHunter: { grip: [90, 58, 36], guard: [44, 86, 200], edge: [126, 138, 160], core: [244, 248, 255] },
+  meteor: { grip: [90, 58, 36], guard: [224, 64, 192], edge: [138, 114, 200], core: [200, 184, 244] },
+  arcaneVeil: { grip: [90, 58, 36], guard: [138, 100, 54], edge: [168, 180, 192], core: [228, 236, 244] },
+  gravecall: { grip: [90, 58, 36], guard: [34, 34, 44], edge: [60, 60, 74], core: [255, 200, 80] },
+};
+export function swordCol(game) {
+  const w = game && game.loadout ? game.loadout.slots.weapon : null;
+  return !w ? SWORD_COL.base : (w.set && SWORD_COL[w.set]) || SWORD_COL[w.grade === 'set' ? 'legendary' : w.grade] || SWORD_COL.legendary;
+}
+// (u along the blade from the centre, v across, pixels) -> its colour or null: grip 6-12, guard 12-15 (7 each way),
+// blade 15 to the tip (tipD pixels), 4.5 wide, pointed
+function swordAt(u, v, tipD, pause, col) {
+  const U = u * WORLD, V = Math.abs(v * WORLD), tip = tipD * WORLD;
+  if (U >= 6 && U < 12 && V <= 2.2) return [...col.grip, 1];
+  if (U >= 12 && U < 15 && V <= 7) return [...col.guard, 1];
+  if (U >= 15 && U <= tip && V <= 4.5 * Math.min(1, (tip - U) / 8 + 0.15)) return pause ? [255, 255, 255, 1] : V > 3 ? [...col.edge, 1] : [...col.core, 1];
+  return null;
+}
+const colKey = (col) => col.edge.join(',') + col.core.join(',');
+
+// the spinning blade at angle a (turn +1 clockwise, -1 back): the hero's own sword out to the inner circle, the blue
+// blade wave sweeping the outer ring with a fading tail of trail radians behind, a bright front and outer edge
+export function spinPx(rd, x, y, r, inner, a, trail, pause, turn, col = SWORD_COL.rare) {
   const as = angStep(a), A = (as * Math.PI) / 64, tr = Math.round(Math.abs(trail) * 10) / 10, R = r / WORLD + 0.35, I = inner / WORLD;
   const c = Math.cos(A), s = Math.sin(A);
-  const id = ['s', Math.round(R), Math.round(I), as, tr, turn, pause ? 1 : 0].join('|');
+  const id = ['s', Math.round(R), Math.round(I), as, tr, turn, pause ? 1 : 0, colKey(col)].join('|');
   const tipD = Math.max(21, inner) / WORLD;
-  const sword = (u, v) => { // grip 6-13, guard at 13 (7 each way), blade 14 to the tip, 4.5 wide, pointed
-    const U = u * WORLD, V = Math.abs(v * WORLD);
-    if (U >= 6 && U < 12 && V <= 2.2) return [107, 74, 46, 1];
-    if (U >= 12 && U < 15 && V <= 7) return [201, 168, 106, 1];
-    const tip = tipD * WORLD;
-    if (U >= 15 && U <= tip && V <= 4.5 * Math.min(1, (tip - U) / 8 + 0.15)) return pause ? [255, 255, 255, 1] : (V > 3 ? [138, 147, 166, 1] : [223, 228, 238, 1]);
-    return null;
-  };
+  const sword = (u, v) => swordAt(u, v, tipD, pause, col);
   return blit(rd, mask(id, [-R, R, -R, R], (px, py) => {
     const d = Math.hypot(px, py);
     if (d > R) return false;
@@ -574,6 +626,24 @@ export function spinPx(rd, x, y, r, inner, a, trail, pause, turn) {
     if (d >= I) return [110, 200, 255, 0.45 * k + 0.05];
     return [235, 230, 220, 0.16 * k];
   }), x, y);
+}
+
+// 질풍 베기's swing: the hero's own sword turning across the gale's angle, over its crescent (drawWorldAbove)
+export function heroSwingPx(rd, game, alpha) {
+  if (!rd.px.doll || game.skills.spin) return false;
+  let swing = null;
+  rd.fx.effects.slashes.forEachActive((s) => { if (s.wave && !s.blast && (!swing || s.life > swing.life)) swing = s; });
+  if (!swing) return false;
+  const p = game.player, { x, y } = rd.lerpPos(p.prevPos, p.pos, alpha), q = 1 - swing.life / swing.max;
+  return swordPx(rd, x, y, swing.angle + swing.sweep * swing.arc * (q - 0.5), 36, swordCol(game));
+}
+
+// the hero's sword alone at angle a around (x, y)
+export function swordPx(rd, x, y, a, len, col) {
+  if (typeof document === 'undefined') return false;
+  const as = angStep(a), A = (as * Math.PI) / 64, c = Math.cos(A), s = Math.sin(A), tipD = len / WORLD, R = tipD + 1;
+  return blit(rd, mask(['sw1', as, Math.round(tipD), colKey(col)].join('|'), [-R, R, -R, R], (px, py) => !!swordAt(px * c + py * s, -px * s + py * c, tipD, false, col),
+    (px, py) => swordAt(px * c + py * s, -px * s + py * c, tipD, false, col)), x, y);
 }
 
 // 질풍 베기's gale: a crescent at R from where it was thrown (ox, oy) across half each way, wind streaks behind,
@@ -757,6 +827,23 @@ export function wraithPx(rd, x, y, t) {
     }), Math.round(x / WORLD) * WORLD, Math.round(y / WORLD) * WORLD);
 }
 
+// an allied wraith (fx-ally-wraith) a, its feet at (x, y): rises from a ring, floats, swings at its prey (a.swing),
+// fades away in its last moments; facing a.aim. false when the sheet is not in
+export function allyPx(rd, a, x, y, t) {
+  const s = rd.px.get('ally');
+  if (!s) return false;
+  const f = face(a.aim != null ? a.aim : Math.PI / 2), A = s.a.anims, at = (name, q) => { const l = A[`${name}_${f.d}`]; return [l, l[Math.max(0, Math.min(l.length - 1, Math.floor(q * l.length)))]]; };
+  let l, n, j = 0;
+  if ((a.age || 0) < 0.3) [l, n] = at('rise', a.age / 0.3);
+  else if (a.t < 0.45) [l, n] = at('fade', 1 - a.t / 0.45);
+  else if (a.swing > 0) { [l, n] = at('strike', 1 - a.swing / 0.3); j = l.indexOf(n); }
+  else { l = A[`float_${f.d}`]; n = loop(l, 6, t + (a.x % 7) / 7); }
+  rd.px.frame(rd.ctx, s.a, s.img, n, x, y, f.flip);
+  const fx = l === A[`strike_${f.d}`] && rd.px.get('allyFx'), fl = fx && fx.a.anims[`strike_${f.d}`];
+  if (fl && fl[j] != null) rd.px.frame(rd.ctx, fx.a, fx.img, fl[j], x, y, f.flip);
+  return true;
+}
+
 // an archer's aim (320 long from x, y along d): faint dashes brightening while it tracks, a solid red line once locked
 export function archerAimPx(rd, x, y, d, k, locked) {
   if (typeof document === 'undefined') return false;
@@ -848,30 +935,59 @@ export function portalPx(rd, x, y, r, t) {
   }), x, y);
 }
 
-// a treasure chest (radius r; big: the boss's, brighter wood and gold): a wooden box with planks, gold bands and a
-// lock under a lid, the lid thrown back showing the dark inside once opened; a gold glow pulsing under it while shut
+// a treasure chest (radius r; big: the boss's, brighter wood and gold) turned about 45 degrees, seen from 3/4 above:
+// a long front face down-left (lid band, gold seam and lock, planks) and a short end face down-right (darker), a lid
+// top between them with two gold bands, gold on every edge, a shadow under it. Opened: the lid stands up behind its
+// back edge showing its dark underside, the top is the inside, dark with gold glinting. A gold glow pulses under it while shut
 export function chestPx(rd, x, y, r, big, opened, t) {
   if (typeof document === 'undefined') return false;
   const ctx = rd.ctx, ga = ctx.globalAlpha;
   if (!opened) { ctx.globalAlpha = ga * (0.35 + Math.sin(t * 3) * 0.15) * 0.45; discPx(rd, x, y, r * 1.5, [255, 210, 120, 1], null); ctx.globalAlpha = ga; }
-  const W = Math.round((r * 1.8) / WORLD), H = Math.round((r * 1.3) / WORLD), L = 3, w2 = W / 2, top = -H / 2;
-  const wood = big ? [122, 74, 28] : [94, 59, 26], lid = big ? [143, 90, 36] : [110, 69, 32], dark = big ? [80, 46, 16] : [62, 38, 16], gold = big ? [255, 215, 106] : [216, 166, 74];
-  return blit(rd, mask(['chest', W, H, big ? 1 : 0, opened ? 1 : 0].join('|'), [-w2 - 1, w2 + 1, top - L - 4, H / 2 + 1], (px, py) => {
-    if (Math.abs(px) > w2) return false;
-    return opened ? py >= top - L - 4 && py <= H / 2 : py >= top - 1 && py <= H / 2;
-  }, (px, py) => {
-    const ex = Math.abs(px) > w2 - 1, by = py > H / 2 - 1;
-    if (opened && py < top + 1) { // the lid thrown back: a strip above, the dark inside under it
-      if (py < top - 2) return ex || py < top - L - 2 ? [...gold, 1] : [...lid, 1];
-      if (ex) return [...gold, 1];
-      return hash(Math.floor(px), Math.floor(py), 4) > 0.55 ? [255, 214, 90, 1] : [24, 14, 10, 1]; // gold glinting in the dark inside
+  const c = Math.SQRT1_2, s = 0.6, W = (r * 1.8) / WORLD, A = Math.round(W * 0.85), Bd = Math.round(A * 0.6), Hh = Math.round((r * 1.3) / WORLD * 0.62), L = 3;
+  const Fx = (A - Bd) * c / 2, Fy = ((A + Bd) * c * s - Hh) / 2, lidH = Math.round(Bd * 0.85); // F: the front corner of the top
+  const wood = big ? [122, 74, 28] : [94, 59, 26], lid = big ? [150, 96, 40] : [116, 73, 34], dark = big ? [80, 46, 16] : [62, 38, 16];
+  const gold = big ? [255, 215, 106] : [216, 166, 74], goldD = big ? [196, 150, 52] : [160, 116, 44], ink = [30, 18, 12];
+  const sh = (col, d) => [Math.max(0, Math.min(255, col[0] - d)), Math.max(0, Math.min(255, col[1] - d)), Math.max(0, Math.min(255, col[2] - d)), 1];
+  const where = (px, py) => { // which face this pixel is on: { f, u (along the long side), v (along the short side), h (down a side) }
+    const X = px + 0.5 - Fx, Y = py + 0.5 - Fy, u = (-X / c - Y / (c * s)) / 2, v = (X / c - Y / (c * s)) / 2;
+    if (u >= 0 && u <= A && v >= 0 && v <= Bd) return { f: 'top', u, v };
+    if (X <= 0 && -X / c <= A) { const uu = -X / c, h = Y + uu * c * s; if (h >= 0 && h <= Hh + 1.6) return { f: h > Hh ? 'shadow' : 'long', u: uu, h }; }
+    if (X >= 0 && X / c <= Bd) { const vv = X / c, h = Y + vv * c * s; if (h >= 0 && h <= Hh + 1.6) return { f: h > Hh ? 'shadow' : 'end', v: vv, h }; }
+    if (opened) { const uu = -(X - Bd * c) / c, h = -(Y + Bd * c * s) - uu * c * s; if (uu >= 0 && uu <= A && h >= 0 && h <= lidH) return { f: 'lid', u: uu, h }; } // standing up behind the back edge
+    return null;
+  };
+  const top = -((A + Bd) * c * s + Hh) / 2 - (opened ? lidH : 0) - 1, left = Fx - A * c - 1, right = Fx + Bd * c + 1, bot = Fy + Hh + 2;
+  return blit(rd, mask(['chest45', A, Bd, Hh, big ? 1 : 0, opened ? 1 : 0].join('|'), [left, right, top, bot], (px, py) => !!where(px, py), (px, py, e) => {
+    const w = where(px, py);
+    if (w.f === 'shadow') return [0, 0, 0, w.h < Hh + 0.8 ? 0.45 : 0.22];
+    if (e) return [...ink, 1]; // the outline
+    const bandU = (u) => Math.abs(u - A * 0.25) < 0.6 || Math.abs(u - A * 0.75) < 0.6;
+    if (w.f === 'lid') { // its dark underside, gold rim
+      if (w.u < 1 || w.u > A - 1 || w.h > lidH - 1) return [...gold, 1];
+      return bandU(w.u) ? [...goldD, 1] : sh(lid, 50);
     }
-    const lidRow = !opened && py < top + L; // the shut lid
-    if (ex || by || Math.abs(py - (top + L)) < 0.5 || (lidRow && py < top)) return [...gold, 1]; // gold rim and the lid's seam
-    if (Math.abs(px) < 1 && py > top + L - 1 && py < top + L + 2) return [255, 240, 190, 1]; // the lock
-    if (lidRow) return [...lid, 1];
-    if (Math.abs(Math.abs(px) - w2 * 0.5) < 0.5) return [...gold, 0.9]; // two bands
-    return Math.floor(py - top) % 3 === 0 ? [...dark, 1] : [...wood, 1]; // planks
+    if (w.f === 'top') {
+      const rim = w.u < 1 || w.u > A - 1 || w.v < 1 || w.v > Bd - 1;
+      if (opened) {
+        if (rim) return sh(wood, -14);
+        const g = hash(Math.floor(px), Math.floor(py), 4);
+        return w.v < Bd * 0.6 && g > 0.45 ? (g > 0.85 ? [255, 244, 200, 1] : [255, 210, 90, 1]) : [...ink, 1];
+      }
+      if (rim) return [...gold, 1];
+      if (bandU(w.u)) return [...goldD, 1];
+      return hash(Math.floor(px), Math.floor(py), 9) > 0.85 ? sh(lid, -6) : sh(lid, -16); // the lid's top, lit
+    }
+    const long = w.f === 'long', d = Math.round(14 * w.h / Hh) + (long ? 0 : 22); // the end face is in shade
+    const edge = long ? w.u < 0.9 || w.u > A - 0.9 : w.v < 0.9 || w.v > Bd - 0.9;
+    if (edge) return sh(gold, long ? 0 : 30); // gold corners
+    if (w.h > Hh - 1) return sh(goldD, long ? 0 : 20);
+    const lx = px + 0.5 - (Fx - (A / 2) * c), ly = py + 0.5 - (Fy - (A / 2) * c * s + L + 0.5);
+    if (long && !opened && Math.abs(lx) < 1.6 && Math.abs(ly) < 1.6) return Math.abs(lx) < 0.6 && ly > -0.6 ? [...ink, 1] : [255, 240, 190, 1]; // the lock, square to the screen
+    if (long && opened && Math.abs(w.u - A / 2) * c < 1 && w.h < 2) return [...gold, 1]; // the hasp
+    if (!opened && w.h < L) return sh(lid, (w.h < 1 ? -8 : 0) + (long ? 0 : 24)); // the lid's band
+    if (!opened && w.h < L + 1) return sh(gold, long ? 0 : 30); // the seam
+    if (long && bandU(w.u)) return sh(gold, 20 + d);
+    return Math.floor(w.h) % 3 === 0 ? sh(dark, d) : sh(wood, d); // planks, darker toward the floor
   }), x, y);
 }
 
@@ -889,17 +1005,48 @@ export function ropePx(rd, x, y, r, t) {
   }, () => [255, 216, 138, 1]), x, y);
 }
 
-// a spike tile (w by h at its top left x, y): faint when idle, a red flicker as it warns (4 steps), four rows of
-// spikes when up
-export function trapPx(rd, x, y, w, h, phase, t) {
-  const W = Math.round(w / WORLD), H = Math.round(h / WORLD), fs = phase === 'warn' ? Math.round((Math.sin(t * 20) * 0.5 + 0.5) * 3) : 0, n = 4, sw = W / n, sh = H / n;
-  return blit(rd, mask(['trap', W, H, phase, fs].join('|'), [0, W, 0, H], (px, py) => px >= 0 && px <= W && py >= 0 && py <= H, (px, py, e) => {
-    if (phase === 'warn') return e ? [255, 90, 60, 0.9] : [255, 60, 40, 0.1 + 0.1 * fs];
-    if (phase !== 'up') return e ? [150, 130, 160, 0.5] : (Math.floor(px) + Math.floor(py)) % 6 === 0 ? [150, 130, 160, 0.2] : [120, 100, 130, 0.12];
-    if (e) return [150, 130, 160, 0.6];
-    const cx = (Math.floor(px / sw) + 0.5) * sw, cy = (Math.floor(py / sh) + 0.5) * sh, u = (py - (cy - sh * 0.38)) / (sh * 0.68);
-    if (u >= 0 && u <= 1 && Math.abs(px - cx) <= u * sw * 0.25 + 0.3) return px < cx ? [232, 226, 240, 1] : [176, 166, 190, 1]; // a spike, lit on its left
-    return [90, 80, 100, 0.9];
+// a spike tile (w by h at its top left x, y) set in the floor as a wooden hatch: a frame of dark beams round four rows
+// of four trapdoors in plank wood. As it warns (k 0 -> 1, 4 steps) the doors slide apart over pits glowing red and the
+// frame pulses red; when up (k, 4 steps) a steel spike rises out of each pit, lit on its left
+const TRAP_C = { beam: [66, 42, 26], lit: [100, 66, 40], plank: [[132, 90, 52], [118, 79, 45]], seam: [60, 37, 21], pit: [18, 11, 13] };
+export function trapPx(rd, x, y, w, h, phase, t, k = 1) {
+  if (typeof document === 'undefined') return false;
+  const W = Math.round(w / WORLD), H = Math.round(h / WORLD), n = 4, B = 2, cw = (W - B * 2) / n, ch = (H - B * 2) / n, C = TRAP_C;
+  const q = phase === 'idle' ? 0 : Math.max(1, Math.round(Math.min(1, Math.max(0, k)) * 4));
+  const fs = phase === 'warn' ? Math.round((Math.sin(t * 20) * 0.5 + 0.5) * 3) : 0;
+  const open = phase === 'idle' ? 0 : phase === 'warn' ? q / 4 : 1, rise = phase === 'up' ? q / 4 : 0;
+  const hw = cw * 0.34, hh = ch * 0.3, sh = ch * 0.95, top = -Math.ceil(sh * 0.6);
+  const spike = (px, py) => { // the spike over this pixel (front rows first), or null
+    if (!rise) return null;
+    for (let j = n - 1; j >= 0; j--) for (let i = 0; i < n; i++) {
+      const cx = B + (i + 0.5) * cw, base = B + (j + 0.5) * ch + hh * 0.6, ht = sh * rise, u = (py - (base - ht)) / ht;
+      if (u >= 0 && u <= 1 && Math.abs(px - cx) <= hw * 0.85 * u + 0.35) return px < cx ? (u < 0.25 ? [255, 255, 255, 1] : [226, 222, 234, 1]) : [140, 136, 156, 1];
+    }
+    return null;
+  };
+  return blit(rd, mask(['trap2', W, H, phase, q, fs].join('|'), [0, W, top, H], (px, py) => (px >= 0 && px < W && py >= 0 && py < H) || !!spike(px, py), (px, py) => {
+    const sp = spike(px, py);
+    if (sp) return sp;
+    const X = Math.floor(px), Y = Math.floor(py);
+    if (X < B || Y < B || X >= W - B || Y >= H - B) { // the frame of beams
+      const c = X === 0 || Y === 0 ? C.lit : C.beam, r = fs / 3;
+      return [Math.round(c[0] + (220 - c[0]) * r * 0.7), Math.round(c[1] * (1 - r * 0.6)), Math.round(c[2] * (1 - r * 0.6)), 1];
+    }
+    const i = Math.floor((px - B) / cw), j = Math.floor((py - B) / ch), u = px - B - (i + 0.5) * cw, v = py - B - (j + 0.5) * ch;
+    if (Math.abs(u) <= hw && Math.abs(v) <= hh) { // the hatch over a pit
+      const g = hw * open;
+      if (Math.abs(u) < g) { // the pit, between the doors
+        if (phase === 'warn') return [70 + 40 * fs, 16 + 6 * fs, 12, 1];
+        return v < -hh + 1 ? [8, 5, 6, 1] : [...C.pit, 1];
+      }
+      if (open && Math.abs(u) < g + 1) return [...C.seam, 1]; // a door's edge
+      if (Math.abs(Math.abs(u) - hw) < 0.6 || Math.abs(Math.abs(v) - hh) < 0.6) return [100, 66, 38, 1]; // the hatch's faint outline
+    }
+    const row = Math.floor((py - B) / 3);
+    if ((py - B) % 3 < 1) return [...C.seam, 1]; // the floor boards, joints staggered
+    if ((X - B + row * 7) % 13 === 0) return [...C.seam, 1];
+    const c = C.plank[(row + Math.floor((X - B + row * 7) / 13)) % 2], e = hash(X, Y, 7) > 0.92 ? -10 : 0;
+    return [c[0] + e, c[1] + e, c[2] + e, 1];
   }), x, y);
 }
 

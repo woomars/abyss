@@ -7,7 +7,7 @@ import { drawTelegraphs, drawHazards } from './drawHazards.js';
 import { drawScreen, drawOverheadHp } from './drawHud.js';
 import { drawSpin, jumpLift, drawRoll, drawGear, drawPointer, drawAim, drawProjectiles, drawHurtFlash, drawPlayer } from './drawPlayer.js';
 import { PixelArt } from '../pixel/PixelArt.js';
-import { drawHeroPx, drawFxSprites } from '../pixel/drawPixel.js';
+import { drawHeroPx, drawFxSprites, heroSwingPx } from '../pixel/drawPixel.js';
 
 const lerpPos = (prev, pos, a) => ({ x: prev.x + (pos.x - prev.x) * a, y: prev.y + (pos.y - prev.y) * a });
 
@@ -103,10 +103,11 @@ export class Renderer {
     const fx = this.fx.effects;
     drawHurtFlash(this, game, alpha);
     drawOverheadHp(this, game, alpha);
-    drawSpin(this, game.skills, game.player, alpha);
+    drawSpin(this, game.skills, game.player, alpha, game);
     drawAim(this, game.skills, game.player, alpha);
     drawPointer(this, game, alpha);
     drawSlashes(this, fx);
+    heroSwingPx(this, game, alpha);
     drawProjectiles(this, game.skills);
     drawRings(this, fx);
     drawParticles(this, fx);

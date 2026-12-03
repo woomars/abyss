@@ -115,15 +115,16 @@ export function installGearEffects(game) {
       const c = cfg().thrall;
       for (let i = allies.length - 1; i >= 0; i--) {
         const a = allies[i];
-        a.t -= dt; a.cd -= dt;
+        a.t -= dt; a.cd -= dt; a.age = (a.age || 0) + dt; a.swing = (a.swing || 0) - dt; // age, swing: for its picture
         let best = null, bd = Infinity;
         for (const e of game.enemies.targetable()) { const d = Math.hypot(e.pos.x - a.x, e.pos.y - a.y); if (d < bd) { bd = d; best = e; } }
+        if (best) a.aim = Math.atan2(best.pos.y - a.y, best.pos.x - a.x);
         if (best && bd > c.range * 0.5) { // drift toward the prey
           const step = Math.min(bd - c.range * 0.5, c.speed * dt);
           a.x += ((best.pos.x - a.x) / bd) * step; a.y += ((best.pos.y - a.y) / bd) * step;
         }
         if (best && bd <= c.range && a.cd <= 0) {
-          a.cd = c.every;
+          a.cd = c.every; a.swing = 0.3;
           ev.emit('thrallHit', { from: { x: a.x, y: a.y }, to: { x: best.pos.x, y: best.pos.y } });
           if (a.set) { // 망령 set wraith: 5% of the hero's attack, never angers the foe, may stun
             const T = game.config.items.setTables, k = T && T.wraith ? T.wraith.damage : 0.05;

@@ -1,25 +1,26 @@
 import { nearestOffscreen } from '../../logic/world/pointer.js';
-import { spinPx, wavePx, jumpAimPx, waveAimPx, jumpAirPx, ashPx, discPx, wraithPx, aimPx, hurtPx, pointerPx } from '../pixel/drawPixel.js';
+import { swordCol, spinPx, wavePx, jumpAimPx, waveAimPx, jumpAirPx, ashPx, discPx, wraithPx, allyPx, aimPx, hurtPx, pointerPx } from '../pixel/drawPixel.js';
 
 // spinning blade: bright edge at the current angle with a fading trail behind it (clockwise)
-export function drawSpin(rd, skills, player, alpha) {
+export function drawSpin(rd, skills, player, alpha, game = null) {
   const s = skills.spin;
   if (!s) return;
   const ctx = rd.ctx;
   const { x, y } = rd.lerpPos(player.prevPos, player.pos, alpha);
   const r = s.radius || s.def.radius;
-  drawBlade(rd, x, y, r, s.start + s.swept, s, 1);
-  if (s.twin) drawBlade(rd, x, y, r, s.start + Math.PI - s.swept, s, -1); // 폭풍 5세트: the other blade, turning back
+  const col = swordCol(game);
+  drawBlade(rd, x, y, r, s.start + s.swept, s, 1, col);
+  if (s.twin) drawBlade(rd, x, y, r, s.start + Math.PI - s.swept, s, -1, col); // 폭풍 5세트: the other blade, turning back
 }
 
 // one spinning blade at angle a (turn: +1 clockwise, -1 the other way). The sword itself reaches the inner
 // circle (no stun there, a faint sweep); the outer ring — where the spin stuns — is swept by a blue blade
 // wave (검기) that turns with the sword
-export function drawBlade(rd, x, y, r, a, s, turn) {
+export function drawBlade(rd, x, y, r, a, s, turn, col) {
   const ctx = rd.ctx;
   const inner = Math.min(r, (s.def && s.def.innerRadius) || r * 0.5);
   const trail = Math.min(1.4, s.swept) * turn;
-  if (spinPx(rd, x, y, r, inner, a, trail, s.pause > 0, turn)) return; // drawn as pixels
+  if (spinPx(rd, x, y, r, inner, a, trail, s.pause > 0, turn, col)) return; // drawn as pixels
   const steps = 6;
   for (let i = 0; i < steps; i++) {
     const a0 = a - trail * (i + 1) / steps, a1 = a - trail * i / steps, lo = Math.min(a0, a1), hi = Math.max(a0, a1), k = 1 - i / steps;
@@ -96,6 +97,7 @@ export function drawGear(rd, game) {
   }
   for (const a of game.allies || []) {
     ctx.save();
+    if (allyPx(rd, a, a.x, a.y + 12, now / 1000)) { ctx.restore(); continue; } // drawn from its sheet
     ctx.globalAlpha = Math.min(1, a.t) * 0.8;
     if (wraithPx(rd, a.x, a.y - 4 + Math.sin(now / 200 + a.x) * 3, now / 1000)) { ctx.restore(); continue; } // drawn as pixels
     ctx.beginPath();

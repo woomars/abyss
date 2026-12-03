@@ -1,26 +1,49 @@
-// Small line icons for treasures (inline SVG, so they look the same on every phone).
+// Small pixel icons for treasures and gear (16 x 16, inline SVG so they look the same on every phone). One
+// drawing each, coloured by the caller (currentColor): a = the colour, b = its shade, w = the colour lit.
 const P = {
-  sword: '<path d="M19 3l2 2-10 10-3 1 1-3z"/><path d="M6 14l4 4M5 19l2-2M4 16l4 4"/>',
-  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
-  potion: '<path d="M10 3h4M11 3v5l-5 8a3 3 0 0 0 2.6 4.5h6.8A3 3 0 0 0 18 16l-5-8V3"/><path d="M8.5 14h7"/>',
-  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  boots: '<path d="M7 3h5v9l7 3v4H5V3z"/><path d="M5 15h14"/>',
-  gold: '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
-  hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>',
-  fang: '<path d="M4 5h16l-3 5-2 9-3-7-3 7-2-9z"/>',
-  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 7v10"/>',
-  chain: '<rect x="2.5" y="9" width="10" height="6" rx="3"/><rect x="11.5" y="9" width="10" height="6" rx="3"/>',
-  armor: '<path d="M8 3l4 2 4-2 4 3-2 4v10H6V10L4 6z"/><path d="M12 5v15"/>',
-  helm: '<path d="M4 15a8 8 0 0 1 16 0v4H4z"/><path d="M12 7v12M4 15h16"/>',
-  gloves: '<path d="M7 21v-8l-2-3 1-2 3 3V5a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v6V6a1.5 1.5 0 0 1 3 0v9l-2 6z"/>',
-  amulet: '<path d="M6 3c0 6 3 8 6 8s6-2 6-8"/><path d="M12 11l4 5-4 5-4-5z"/>',
-  ring: '<circle cx="12" cy="14" r="6"/><path d="M9 6l3-3 3 3-3 2z"/>',
-  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-  flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-9z"/>',
-  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>',
-  anvil: '<path d="M3 7h13c0 3 2 4 5 4v2H8l-2 3h3v3H5v-3h1L4 11H3z"/>',
+  sword: ['................', '............aa..', '...........awwa.', '..........awbba.', '.........awbba..', '........awbba...', '.......awbba....', '...a..awbba.....', '...aaawbba......', '....aawba.......', '.....aaa........', '....a.aa........', '...aaa.aa.......', '..aaa...........', '..aa............', '................'],
+  heart: ['................', '................', '................', '.....a....a.....', '...aawaaaawaa...', '...awbwwwwbwa...', '..awbbbbbbbbba..', '..awbbbbbbbbba..', '...awbbbbbbba...', '...awbbbbbbba...', '....awbbbbba....', '.....awbbba.....', '......awba......', '.......aa.......', '................', '................'],
+  potion: ['................', '......aaaa......', '......aaaa......', '......awwa......', '......awba......', '......awba......', '......aaaa......', '.....awwwwa.....', '....awbbbbwa....', '....awbbbbba....', '....aaaaaaaa....', '....aaaaaaaa....', '....aaaaaaaa....', '.....aaaaaa.....', '.......aa.......', '................'],
+  eye: ['................', '................', '................', '................', '.......aa.......', '....aaaaaaaa....', '..aawawwwwawaa..', '.awwbaw..babwwa.', '.awbbaw..babbba.', '..aabawbbbabaa..', '....aaaaaaaa....', '.......aa.......', '................', '................', '................', '................'],
+  boots: ['................', '....aaaaa.......', '....aaaaa.......', '....awbba.......', '....awbba.......', '....awbba.......', '....awbba.......', '....awbba.......', '....awbbba......', '....awbbbwaaa...', '...awbbbbbwwwa..', '...awbbbbbbbba..', '...aaaaaaaaaaa..', '...aaaaaaaaaaa..', '...aaaaaaaaaaa..', '................'],
+  gold: ['................', '................', '.....aaaaaa.....', '....awwwwwwa....', '...awbbaabbwa...', '..awbaawwaabwa..', '..awbawbbwabba..', '..awawbbbbbaba..', '..awawbbbbbaba..', '..awbawbbbabba..', '..awbaabbaabba..', '...awbbaabbba...', '....awbbbbba....', '.....aaaaaa.....', '................', '................'],
+  hourglass: ['................', '...aaaaaaaaaa...', '...aaaaaaaaaa...', '.....aaaaaa.....', '.....awwwwa.....', '......awba......', '......awba......', '.......aa.......', '.......aa.......', '......awba......', '......awba......', '.....awaaba.....', '.....aaaaaa.....', '...aaaaaaaaaa...', '...aaaaaaaaaa...', '................'],
+  fang: ['................', '................', '...aaaaaaaaaa...', '...awwwwwwwwa...', '...awbbbbbbba...', '...awbbbbbbba...', '....awbbbbba....', '.....awbbba.....', '.....awbbba.....', '......awba......', '......awba......', '.......aa.......', '.......aa.......', '.......aa.......', '................', '................'],
+  shield: ['................', '.......aa.......', '....aaawwaaa....', '..aawwwaawwwaa..', '..awbbbaabbbwa..', '..awbbbaabbbba..', '..awaaaaaaaaba..', '..aaaaaaaaaaaa..', '..awbbbaabbbba..', '..awbbbaabbbba..', '..awbbbaabbbba..', '...awbbaabbba...', '....awbaabba....', '.....aaaaaa.....', '.......aa.......', '................'],
+  chain: ['................', '................', '................', '................', '....aa....aa....', '..aaaaaaaaaaaa..', '.aa....aa....aa.', '.a.....aa.....a.', '.a.....aa.....a.', '.aa....aa....aa.', '..aaaaaaaaaaaa..', '....aa....aa....', '................', '................', '................', '................'],
+  armor: ['................', '................', '...aaaa..aaaa...', '..awwwwaawwwwa..', '..awbbbaabbbba..', '..awbbbaabbbba..', '...awbbaabbba...', '...awbbaabbba...', '...awbbaabbba...', '...awbbaabbba...', '...awbbaabbba...', '...aaaaaaaaaa...', '...awbbbbbbba...', '...awbbbbbbba...', '....aaaaaaaa....', '................'],
+  helm: ['................', '................', '.......aa.......', '.......aa.......', '.......aa.......', '.......aa.......', '....aaaaaaaa....', '...awwwaawwwa...', '...awbbbbbbba...', '..aw........ba..', '..aw........ba..', '..awbbbbbbbbba..', '..awbbbbbbbbba..', '..awbbbbbbbbba..', '..aaaaaaaaaaaa..', '................'],
+  gloves: ['................', '................', '......aaaa......', '......awwwaa....', '......awbbwa....', '...a..awbbba....', '...aaawbbbba....', '...awwbbbbba....', '....awbbbbba....', '....awbbbbba....', '....awbbbbba....', '....awbbbbba....', '....aaaaaaa.....', '....aaaaaaaa....', '....aaaaaaa.....', '................'],
+  amulet: ['..aa........aa..', '..aa........aa..', '..aa........aa..', '..aa........aa..', '...aa......aa...', '...aa......aa...', '....aaa..aaa....', '.....aaaaaa.....', '......awwa......', '.....awbbwa.....', '.....awbbba.....', '.....awbbba.....', '......awba......', '.......aa.......', '................', '................'],
+  ring: ['................', '................', '.......aa.......', '......awwa......', '......awba......', '.......aa.......', '.....aaaaaa.....', '....aa....aa....', '....a......a....', '...aa......aa...', '...aa......aa...', '....a......a....', '....aa....aa....', '.....aaaaaa.....', '.......aa.......', '................'],
+  bag: ['................', '................', '.....aaaaaa.....', '.....aaaaaa.....', '.....aaaaaa.....', '.....aaaaaa.....', '....awwwwwwa....', '...awbbbbbbwa...', '...awbbbbbbba...', '..awbbbbbbbbba..', '..awbbbbbbbbba..', '..awbbbbbbbbba..', '...awbbbbbbba...', '...aaabbbbaaa...', '......aaaa......', '................'],
+  flame: ['................', '................', '.......aa.......', '.......awa......', '.......awwa.....', '.......awba.....', '....a..awbba....', '....aa.awbba....', '...awwawbbbba...', '...awbwaabbba...', '...awbbaabbba...', '....awaaaaba....', '.....aaaaaa.....', '......aaaa......', '................', '................'],
+  trophy: ['................', '................', '...aaaaaaaaaa...', '.aaaawwwwwwaaaa.', 'aa..awbbbbba..aa', 'aa..awbbbbba..aa', '.a..awbbbbba..a.', '.aaaaawbbbaaaaa.', '...a.aabbaa.a...', '.......aa.......', '.......aa.......', '.......aa.......', '....aaaaaaaa....', '....aaaaaaaa....', '................', '................'],
+  anvil: ['................', '................', '................', '.aaaaaaaaaa.....', '.awwwwwwwwwa....', '.awbbbbbbbbwaa..', '.awbbbbbbbbbwwa.', '.awbbbaaaaaaaaa.', '..awba..........', '...awa..........', '..awbba.........', '..awbba.........', '..awbba.........', '..aaaaa.........', '................', '................'],
 };
 
+const TONE = { a: '', b: ' fill-opacity="0.42"' };
+const cache = new Map();
+function rects(name) {
+  if (cache.has(name)) return cache.get(name);
+  const rows = P[name] || P.gold;
+  let s = '';
+  rows.forEach((r, y) => {
+    for (let x = 0; x < 16;) {
+      let n = 1;
+      while (x + n < 16 && r[x + n] === r[x]) n++;
+      const c = r[x], at = `x="${x}" y="${y}" width="${n}" height="1"`;
+      if (c === 'w') s += `<rect ${at}/><rect ${at} fill="#fff" fill-opacity="0.45"/>`;
+      else if (c in TONE) s += `<rect ${at}${TONE[c]}/>`;
+      x += n;
+    }
+  });
+  cache.set(name, s);
+  return s;
+}
+
+// size: shown px; from 16 up it snaps to half steps of the 16-pixel drawing so the dots stay even
 export function relicIcon(name, size = 24) {
-  return `<svg class="ricon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.gold}</svg>`;
+  const w = size >= 16 ? (16 * Math.round(size / 8)) / 2 : size;
+  return `<svg class="ricon" width="${w}" height="${w}" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${rects(name)}</svg>`;
 }

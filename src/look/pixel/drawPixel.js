@@ -369,11 +369,14 @@ function mask(id, box, inside, paint) {
   const x0 = Math.floor(box[0]) - 1, y0 = Math.floor(box[2]) - 1, w = Math.ceil(box[1]) - x0 + 2, h = Math.ceil(box[3]) - y0 + 2;
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d'), img = g.createImageData(w, h);
+  const W2 = w + 2, ins = new Uint8Array(W2 * (h + 2)); // inside() once per pixel (with a ring round it), not five times
+  for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) ins[(j + 1) * W2 + i + 1] = inside(x0 + i + 0.5, y0 + j + 0.5) ? 1 : 0;
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
+      const c = (j + 1) * W2 + i + 1;
+      if (!ins[c]) continue;
       const x = x0 + i + 0.5, y = y0 + j + 0.5;
-      if (!inside(x, y)) continue;
-      const col = paint(x, y, !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1));
+      const col = paint(x, y, !ins[c - 1] || !ins[c + 1] || !ins[c - W2] || !ins[c + W2]);
       if (!col || !(col[3] > 0)) continue;
       const o = (j * w + i) * 4;
       img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = Math.round(255 * Math.min(1, col[3]));
@@ -390,21 +393,23 @@ const wrap = (t) => Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
 
 // a cone (arc < 360) or disc of radius r facing ang: fill grown to k under a 1-pixel edge; whole: the full floor
 // faintly too; hit: the flash once it lands
+// Its layers are built opaque, one per shape (the edge, the fill grown to k, the whole), and see-through is set when
+// drawn: a pulsing alpha no longer builds a new mask every frame (a big boss circle took ~10 ms each)
 function pixelWarning(rd, x, y, ang, r, arcDeg, k, st, whole = 0, hit = false) {
+  if (typeof document === 'undefined') return false;
   const R = r / WORLD, full = !(arcDeg < 360), as = full ? 0 : angStep(ang), a = (as * Math.PI) / 64, half = (arcDeg * Math.PI) / 360;
   const ks = hit ? 8 : Math.max(1, Math.min(8, Math.ceil(k * 8))), rk = R * (ks / 8) + 0.35, rr = R + 0.35;
   const fa = q(st.fillAlpha), ea = q(st.strokeAlpha), wa = q(whole);
-  const id = ['w', Math.round(R * 2), full ? 360 : arcDeg, as, ks, fa, ea, st.flash ? 1 : 0, wa, hit ? 1 : 0].join('|');
-  const m = mask(id, [-rr, rr, -rr, rr], (px, py) => {
-    const d = Math.hypot(px, py);
-    return d <= rr && (full || d < 0.8 || wrap(Math.atan2(py, px) - a) <= half);
-  }, (px, py, edge) => {
-    if (hit) return [...HIT, 0.55];
-    if (edge) return [...(st.flash ? FLASH : EDGE), ea];
-    if (Math.hypot(px, py) <= rk) return [...FILL, Math.max(fa, wa)];
-    return wa > 0 ? [...FILL, wa] : null;
-  });
-  return blit(rd, m, x, y);
+  const shape = ['w', Math.round(R * 2), full ? 360 : arcDeg, as].join('|');
+  const inside = (px, py) => { const d = Math.hypot(px, py); return d <= rr && (full || d < 0.8 || wrap(Math.atan2(py, px) - a) <= half); };
+  const layer = (id, paint) => mask(shape + id, [-rr, rr, -rr, rr], inside, paint);
+  const draw = (m, alpha) => { if (!(alpha > 0)) return; const g = rd.ctx, ga = g.globalAlpha; g.globalAlpha = ga * Math.min(1, alpha); blit(rd, m, x, y); g.globalAlpha = ga; };
+  if (hit) { draw(layer('|hit', () => [...HIT, 1]), 0.55); return true; }
+  if (wa > 0) draw(layer('|all', (px, py, edge) => (edge ? null : [...FILL, 1])), wa);
+  const A = Math.max(fa, wa);
+  draw(layer('|fill' + ks, (px, py, edge) => (!edge && Math.hypot(px, py) <= rk ? [...FILL, 1] : null)), wa > 0 ? (A - wa) / (1 - wa) : A); // over the whole: up to the fill's own alpha
+  draw(layer(st.flash ? '|flash' : '|edge', (px, py, edge) => (edge ? [...(st.flash ? FLASH : EDGE), 1] : null)), ea);
+  return true;
 }
 
 // a melee swing being wound up (every enemy kind; no direction yet = all round)
@@ -476,16 +481,43 @@ export function shockPx(rd, h, k) {
     }, (px, py) => (Math.hypot(px, py) <= Rm - 1 ? [255, 60, 40, 0.2 + 0.3 * ks / 8] : [255, 90, 60, 0.55 + 0.3 * ks / 8])), 0, 0);
   }
   const r = Math.max(1, h.r) / WORLD, th = Math.max(2, h.thickness / WORLD), out = r + th / 2, inn = Math.max(0, r - th / 2);
-  return blit(rd, mask(['sh', Math.round(r), Math.round(th)].join('|'), [-out - 1, out + 1, -out - 1, out + 1], (px, py) => {
-    const d = Math.hypot(px, py);
-    return d <= out + 0.35 && d >= inn - 1.6;
-  }, (px, py) => {
-    const d = Math.hypot(px, py), f = (out - d) / (out - inn || 1); // 0 at the front, 1 at the back of the band
+  return ringNow(rd, 0, 0, inn - 1.6, out + 0.35, (px, py, d) => {
+    const f = (out - d) / (out - inn || 1); // 0 at the front, 1 at the back of the band
     if (f < 0.12) return [255, 244, 214, 0.95];
     if (f < 0.45) return [255, 176, 96, 0.85];
     if (f <= 1) return [255, 112, 64, 0.62];
     return ((Math.floor(px) + Math.floor(py)) & 1) ? [200, 70, 40, 0.4] : null; // the wake: every other pixel
-  }), 0, 0);
+  });
+}
+
+// a ring between rin and rout (pixels) at (x, y), painted now on one reused canvas: for rings that grow every frame,
+// where a kept mask per radius meant a new canvas each frame over the whole box (the boss shockwave slowed the
+// game). Only the ring's own pixels are visited, row by row. paint(px, py, d) -> [r, g, b, alpha 0..1] or null
+const RING = { cv: null, g: null, img: null };
+function ringNow(rd, x, y, rin, rout, paint) {
+  if (typeof document === 'undefined') return false;
+  const x0 = Math.floor(-rout) - 1, n = Math.ceil(rout) - x0 + 2;
+  if (!RING.cv) { RING.cv = document.createElement('canvas'); RING.g = RING.cv.getContext('2d'); }
+  if (!RING.img || RING.img.width < n) { RING.cv.width = RING.cv.height = n; RING.img = RING.g.createImageData(n, n); }
+  const W = RING.cv.width, data = RING.img.data, ro2 = rout * rout, ri2 = Math.max(0, rin) ** 2;
+  for (let j = 0; j < n; j++) data.fill(0, j * W * 4, (j * W + n) * 4);
+  for (let j = 0; j < n; j++) {
+    const py = x0 + j + 0.5, dy2 = py * py;
+    if (dy2 > ro2) continue;
+    const xo = Math.sqrt(ro2 - dy2), xi = dy2 < ri2 ? Math.sqrt(ri2 - dy2) : -1;
+    for (let i = Math.max(0, Math.floor(-xo - x0 - 0.5)); i < n; i++) {
+      const px = x0 + i + 0.5;
+      if (px > xo) break;
+      if (Math.abs(px) < xi) { i = Math.max(i, Math.ceil(xi - x0 - 0.5) - 1); continue; } // skip the hole
+      const col = paint(px, py, Math.sqrt(px * px + dy2));
+      if (!col || !(col[3] > 0)) continue;
+      const o = (j * W + i) * 4;
+      data[o] = col[0]; data[o + 1] = col[1]; data[o + 2] = col[2]; data[o + 3] = Math.round(255 * Math.min(1, col[3]));
+    }
+  }
+  RING.g.putImageData(RING.img, 0, 0, 0, 0, n, n);
+  rd.ctx.drawImage(RING.cv, 0, 0, n, n, x + x0 * WORLD, y + x0 * WORLD, n * WORLD, n * WORLD);
+  return true;
 }
 
 // ---- skill and impact effects drawn as pixels the same way ----
@@ -493,11 +525,8 @@ const rgbOf = (c) => (c[0] === '#' ? [parseInt(c.slice(1, 3), 16), parseInt(c.sl
 
 // an expanding ring (jump landing, blasts, sparks of the sets): radius r, line width w (world), colour, alpha
 export function ringPx(rd, x, y, r, w, color, alpha) {
-  const R = r / WORLD, W = Math.max(1, Math.round(w / WORLD)), a = q(alpha), rgb = rgbOf(color);
-  return blit(rd, mask(['r', Math.round(R), W, color, a].join('|'), [-R - W, R + W, -R - W, R + W], (px, py) => {
-    const d = Math.hypot(px, py);
-    return d <= R + W / 2 + 0.3 && d >= R - W / 2 - 0.3;
-  }, () => [...rgb, a]), x, y);
+  const R = r / WORLD, W = Math.max(1, Math.round(w / WORLD)), a = q(alpha), rgb = rgbOf(color), col = [...rgb, a];
+  return ringNow(rd, x, y, R - W / 2 - 0.3, R + W / 2 + 0.3, () => col); // it grows every frame: painted now, not kept
 }
 
 // an orc's heavy swing landing: its cone red for a moment

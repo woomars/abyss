@@ -16,6 +16,7 @@ export const ENEMY = {
   slime: { key: 'slime', shadow: 'shadowBig', stun: 'hurt', walk: 'crawl', idle: 'wobble', still: true, anims: ['crouch', 'fly', 'land'] },
   bomber: { key: 'bomber', shadow: 'shadow', stun: 'hurt', walk: 'run', anims: ['lit'] },
   sigil: { key: 'sigil', stun: 'hurt', walk: 'spin', idle: 'spin', still: true, centre: true, anims: [] },
+  buffShaman: { key: 'drum', shadow: 'shadow', stun: 'hurt', anims: ['beat'] },
 };
 const SLASH_R = { slashP: 46, slashS: 33, slashE: 49 }; // the crescent's radius in sheet pixels (art.py slash_frames)
 const DOLL_GRADE = (g) => (g === 'set' ? 'legendary' : g); // a set piece with no design of its own: gold
@@ -202,7 +203,7 @@ export function hurtPx(rd, game, x, y, k) {
   return heroTintPx(rd, game, x, y + p.radius * FEET, f, loop(rd.px.doll.a.anims['hurt_' + f.d], 10, performance.now() / 1000), '#ff3a2a', 0.55 * k);
 }
 
-// the common mobs drawn from their sheets (false for every other kind: bosses, clones, the buff shaman)
+// the common mobs drawn from their sheets (false for every other kind: bosses, clones)
 export function drawEnemyPx(rd, game, e, x, y, flash) {
   const m = ENEMY[e.type];
   if (!m || e.cloneOf) return false;
@@ -243,6 +244,7 @@ export function drawEnemyPx(rd, game, e, x, y, flash) {
     if (L && S) n = L.t > S.fly ? at('crouch', 1 - (L.t - S.fly) / S.crouch) : at('fly', 0);
     else if (blow) n = at('land', 0);
   } else if (e.type === 'bomber' && (ai.warned || ai.fuse < 1.2)) n = lp('lit', ai.fuse < 0.6 ? 16 : 8);
+  else if (e.type === 'buffShaman' && A.buffShaman && ai.cast > A.buffShaman.every - 0.35) n = at('beat', (A.buffShaman.every - ai.cast) / 0.35); // the buff: both sticks up, then down with rings of sound
   if (n == null) {
     if (flash) n = pick('hurt', 0);
     else if (Math.hypot(e.pos.x - e.prevPos.x, e.pos.y - e.prevPos.y) > 0.01) n = lp(m.walk || 'walk', 8);

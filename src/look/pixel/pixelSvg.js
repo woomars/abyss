@@ -111,3 +111,16 @@ const SKILL_ICON = {
 };
 const ICON_PAL = { spin: { a: '#f0f0e8', b: '#96a0b0', c: '#cfe8ff', d: '#4a6a8c', g: '#e6be64', h: '#825032' }, jump: { a: '#f0e6cf', b: '#b8a888' }, wave: { a: '#9fd8ff', b: '#2e5470' } };
 export const skillIcon = (name, k = 2) => pixSvg(SKILL_ICON[name], ICON_PAL[name], k);
+
+// the top HUD's small icons, 8 x 8 shown twice the size: gold, the pocket (bag), pause
+const HUD_ICON = {
+  gold: ['...ab...', '..aabb..', '.aabbbb.', 'abbbbbbc', '.bbbbcc.', '..bbcc..', '...cc...', '........'],
+  bag: ['..c..c..', '...cc...', '..tttt..', '.aaabbb.', 'aaabbbbc', 'aabbbbbc', 'abbbbbcc', '.cccccc.'],
+  pause: ['........', '.aa..aa.', '.ab..ab.', '.ab..ab.', '.ab..ab.', '.ab..ab.', '.bb..bb.', '........'],
+};
+const HUD_PAL = {
+  gold: { a: '#fff0a0', b: '#e6c35c', c: '#a07828' },
+  bag: { a: '#d8c49a', b: '#a8875a', c: '#6e5434', t: '#e6c35c' },
+  pause: { a: '#f0e6cf', b: '#b8a888' },
+};
+export const hudIcon = (name, k = 2) => pixSvg(HUD_ICON[name], HUD_PAL[name], k, 'px-ic');

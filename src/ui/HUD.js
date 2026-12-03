@@ -1,6 +1,7 @@
 import { relicIcon } from './relicIcons.js';
 import { t, tr, trPerson, floorText } from '../i18n/index.js';
 import { hpBarHtml, paintHpBar } from './hpBarView.js';
+import { hudIcon } from '../look/pixel/pixelSvg.js';
 
 // Top HUD: HP bar, floor (or practice), gold, owned treasures, kills, enemies left, pause button.
 export class HUD {
@@ -11,11 +12,11 @@ export class HUD {
       <div class="hud-left">
         ${hpBarHtml()}
         <div class="xp-row"><span class="lv">Lv 1</span><div class="xp"><div class="xp-fill"></div></div><span class="who"></span></div>
-        <div class="meta"><span class="floor">${t('hud.practice')}</span><span class="gold-wrap"><span class="gold-icon">◆</span> <span class="gold">0</span></span><span class="pocket-wrap">${relicIcon('bag', 13)} <span class="pocket">0</span></span></div>
+        <div class="meta"><span class="floor">${t('hud.practice')}</span><span class="gold-wrap"><span class="gold-icon">${hudIcon('gold')}</span> <span class="gold">0</span></span><span class="pocket-wrap">${hudIcon('bag')} <span class="pocket">0</span></span></div>
         <div class="relics"></div>
       </div>
       <div class="hud-center"><span class="kills-label" data-i18n="hud.kills">${t('hud.kills')}</span> <span class="kills">0</span><span class="left-wrap"> · <span data-i18n="hud.left">${t('hud.left')}</span> <span class="left">0</span></span></div>
-      <button class="pause interactive" aria-label="${t('pause.title')}" data-i18n-aria="pause.title">❚❚</button>`;
+      <button class="pause interactive" aria-label="${t('pause.title')}" data-i18n-aria="pause.title">${hudIcon('pause')}</button>`;
     root.appendChild(this.el);
     this.killsEl = this.el.querySelector('.kills');
     this.floorEl = this.el.querySelector('.floor');

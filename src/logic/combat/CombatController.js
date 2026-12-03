@@ -24,6 +24,9 @@ export class CombatController {
     this.retryTimer = 0;
     this.armTimer = 0; // > 0: a recent swipe allows ONE dash+chain sequence
     this.normalTimer = 0; // cooldown of the in-place normal attack
+    this.streak = 0; // dash strikes in a row (across swipes); a full chain's worth -> a rest with no attacks
+    this.streakGap = 0;
+    this.restTimer = 0;
     this.inputDir = { x: player.heading.x, y: player.heading.y };
   }
 
@@ -84,6 +87,9 @@ export class CombatController {
     this.retryTimer = 0;
     this.armTimer = 0;
     this.normalTimer = 0;
+    this.streak = 0;
+    this.streakGap = 0;
+    this.restTimer = 0;
     this.inputDir = { x: 1, y: 0 };
   }
 
@@ -91,8 +97,11 @@ export class CombatController {
     if (this.retryTimer > 0) this.retryTimer -= dt;
     if (this.armTimer > 0) this.armTimer -= dt;
     if (this.normalTimer > 0) this.normalTimer -= dt;
+    if (this.restTimer > 0) this.restTimer -= dt;
+    if (this.streakGap > 0 && (this.streakGap -= dt) <= 0) this.streak = 0; // no dash strike for a while: count again
     if (this._state === 'move') {
       const c = this.cfg;
+      if (this.restTimer > 0) return; // resting after a full run of strikes: no dash, no normal attack
       // no recent swipe: no dash, only an in-place normal attack on enemies within reach
       if (!this.armed) { this.normalAttack(); return; }
       if (this.retryTimer > 0) return;
@@ -156,6 +165,11 @@ export class CombatController {
     const dir = d > 1e-6 ? { x: dx / d, y: dy / d } : { x: this.inputDir.x, y: this.inputDir.y };
     const hits = slashHits(p.pos, dir, this.enemies.targetable(), { radius: this.slashRadius, arcDeg: c.slashArcDeg, maxTargets: c.maxTargets });
     if (!hits.includes(t)) hits.unshift(t);
+    const rest = c.chainRest || 0;
+    if (rest > 0) { // strikes in a row land at once; the (chain count + 1)th starts the rest
+      this.streakGap = rest;
+      if (++this.streak >= this.chainCount + 1) { this.streak = 0; this.restTimer = rest; }
+    }
     if (this.applySlash(dir, hits, this.chainIndex, this.chainIndex >= this.chainCount)) return; // bounced off a shield
     if (this.dashFrom) this.events.emit('dashHit', { from: this.dashFrom, to: { x: p.pos.x, y: p.pos.y }, target: t });
     // slash through: continue a little past the target
@@ -201,7 +215,7 @@ export class CombatController {
     const r = this.movement.moveToward(this.linkPoint, c.dashSpeed, dt);
     if (!(r.arrived || r.blocked || this.linkTime >= c.linkMaxTime)) return;
     if (this.linkTime < c.chain.linkDelay && !r.blocked) return;
-    if (this.chainIndex >= this.chainCount) { this.finish(); return; }
+    if (this.chainIndex >= this.chainCount || this.restTimer > 0) { this.finish(); return; }
     const next = this.findChainTarget();
     if (!next) { this.finish(); return; }
     const from = { x: this.player.pos.x, y: this.player.pos.y };

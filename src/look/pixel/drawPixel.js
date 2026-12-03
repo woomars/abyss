@@ -18,7 +18,7 @@ export const ENEMY = {
   sigil: { key: 'sigil', stun: 'hurt', walk: 'spin', idle: 'spin', still: true, centre: true, anims: [] },
 };
 const SLASH_R = { slashP: 46, slashS: 33, slashE: 49 }; // the crescent's radius in sheet pixels (art.py slash_frames)
-const DOLL_GRADE = (g) => (g === 'set' ? 'legendary' : g); // no set designs drawn yet
+const DOLL_GRADE = (g) => (g === 'set' ? 'legendary' : g); // a set piece with no design of its own: gold
 export const DOLL_PART = { weapon: 'sword', helm: 'helm', armor: 'armor', gloves: 'shield', boots: 'boots' }; // item slot -> doll layer
 const FEET = 0.6; // feet below the body centre, in body radii
 
@@ -146,6 +146,8 @@ function heroSheet(im, worn, part) {
   if (part === 'body' || part === 'head') return im[part];
   const it = worn[GEAR[part]];
   if (!it) return part === 'sword' ? im.sword.base : null;
+  const own = it.set && im.shapes && im.shapes[part] && im.shapes[part].set; // a set piece: its set's own design
+  if (own && own[it.set]) return own[it.set];
   const g = DOLL_GRADE(it.grade), byShape = it.shape && im.shapes && im.shapes[part] && im.shapes[part][it.shape];
   return (byShape && byShape[g]) || im[part][g]; // an unknown shape: the part's first shape
 }

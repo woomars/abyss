@@ -43,6 +43,7 @@ export class Enemy {
     this.firstHold = 0; // > 0: standing still behind its own first-strike warning (9.2)
     this.firstMob = true; // 선공몹: attacks on its own; a calm one (false) waits until it is hit (EnemyManager). Read through aggressive
     this.aggroRate = null; // its type's share of 선공몹 on this floor: rolled again on every blow (EnemyManager)
+    this.special = false; // 원거리·특수 적 (pressure.json aggro.always): always 선공, never a riposte
     this.hits = 0;
     this.warnOwn = 0; // > 0: a warned attack of its own is still on the floor (Hazards)
     this.minionCd = this.mods.minion ? this.root.minion.attackEvery[0] * 0.5 : 0;
@@ -69,7 +70,7 @@ export class Enemy {
   get isElite() { return this.rank === 'elite' || this.rank === 'boss' || this.type === 'elite'; }
   get isBoss() { return this.rank === 'boss'; }
   get targetable() { return this.alive && !this.dying && !this.hidden; }
-  get canRiposte() { return !!(this.tcfg.riposte || this.mods.riposte); }
+  get canRiposte() { return !this.special && !!(this.tcfg.riposte || this.mods.riposte); } // 원거리·특수 적 (special): never
   get meleeArc() { const m = this.root.meleeArc; return m ? (this.isElite ? m.eliteArc : m.arc) : 90; } // width of a plain swing (deg)
   // 선공 and riposte never at once: while the riposte cone is up it does not attack on its own
   get aggressive() { return this.firstMob && !(this.angerTime > 0); }

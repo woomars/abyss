@@ -29,7 +29,9 @@ export class EnemyManager {
     }
     // 선공몹: a share of each common type (by 20-floor cycle) attacks first; the rest wait to be hit
     const ag = this.cfg.aggro && this.cfg.aggro.byType && this.cfg.aggro.byType[type];
-    if (ag && !e.isBoss && !e.mods.minion) {
+    const always = this.cfg.aggro && this.cfg.aggro.always;
+    if (always && always.includes(type)) e.special = true; // 원거리·특수 적: 늘 선공, 반격 없음
+    else if (ag && !e.isBoss && !e.mods.minion) {
       const floor = (this.game && this.game.dungeon && this.game.dungeon.floor) || 1;
       e.aggroRate = ag[Math.min(ag.length - 1, Math.floor((floor - 1) / 20))];
       e.aggressive = ((e.id * 0.7548777) % 1) < e.aggroRate; // from its id: the game rng is not drawn (rolled again on every hit: Enemy.takeHit)

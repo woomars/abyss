@@ -59,11 +59,12 @@ export class Enemy {
   // distance at which a strike connects (edge to edge reach)
   inReach(playerPos, playerRadius) {
     const d = Math.hypot(playerPos.x - this.pos.x, playerPos.y - this.pos.y);
-    return d <= this.radius + playerRadius + (this.tcfg.attackRange || 0);
+    return d <= this.radius + playerRadius + this.range;
   }
 
   get tcfg() { return this.root.types[this.type]; }
   get radius() { return this.tcfg.radius * this.mods.size; }
+  get range() { return (this.tcfg.attackRange || 0) * this.mods.size; } // reach grows with its size, as its drawn swing does
   get attack() { return this.tcfg.attack * this.mods.attack; }
   get speed() { return this.tcfg.speed * this.mods.speed; }
   get rank() { return this.tcfg.rank || 'normal'; }
@@ -181,7 +182,7 @@ export class Enemy {
     const cycle = (game.dungeon && game.dungeon.info && game.dungeon.info.cycle) || 0;
     const per = fs.chancePerSec[Math.min(cycle, fs.chancePerSec.length - 1)];
     if (game.rng() >= per * dt) return false;
-    game.hazards.cone({ x: this.pos.x, y: this.pos.y, dir: { x: ux, y: uy }, radius: this.radius + (this.tcfg.attackRange || 0) + fs.reach, arcDeg: fs.cone, delay: fs.warn, damage: this.attack, owner: this, anchor: true });
+    game.hazards.cone({ x: this.pos.x, y: this.pos.y, dir: { x: ux, y: uy }, radius: this.radius + this.range + fs.reach * this.mods.size, arcDeg: fs.cone, delay: fs.warn, damage: this.attack, owner: this, anchor: true });
     this.firstHold = fs.warn;
     return true;
   }
@@ -270,7 +271,7 @@ export class Enemy {
       }
     } else if (this.firstHold > 0) {
       // its first strike is on the floor: hold still until it lands
-    } else if (this.canCounter && this.counterTime > 0 && this.inReach(playerPos, playerRadius)) {
+    } else if (this.canCounter && this.counterTime > 0 && !(this.angerTime > 0) && this.inReach(playerPos, playerRadius)) { // riposte cone up: no swing of its own
       const base = this.tcfg.attackWindup || 0.2;
       this.startWindup(this.rhythm && this.beat ? teleTime(this.root, base, this.beat.tele) : base, 0, this.aimAt(playerPos));
     } else {
@@ -279,7 +280,7 @@ export class Enemy {
       const mc = this.mods.minion ? this.root.minion : null;
       if (mc) this.minionCd -= dt;
       const fs = !mc && game ? this.root.firstStrike : null;
-      if (fs && this.aggressive && d - this.radius - playerRadius <= (this.tcfg.attackRange || 0) + fs.reach && this.firstStrike(dt, game, dx / (d || 1), dy / (d || 1), fs)) {
+      if (fs && this.aggressive && d - this.radius - playerRadius <= this.range + fs.reach * this.mods.size && this.firstStrike(dt, game, dx / (d || 1), dy / (d || 1), fs)) {
         // a warned cone at the hero, on its own (9.2)
       } else if (mc && this.minionCd <= 0 && d - this.radius - playerRadius <= mc.engageRange) {
         // minion: show the swing whether or not the player is in reach yet, then leap and strike

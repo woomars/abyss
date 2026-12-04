@@ -1,6 +1,6 @@
 import { drawBossBody } from './drawBoss.js';
 import { WORLD } from '../pixel/PixelArt.js';
-import { drawEnemyPx, drawStarsPx, archerAimPx, ripostePx, blessPx, discPx, hudBar, barFill } from '../pixel/drawPixel.js';
+import { drawEnemyPx, enemyTop, drawStarsPx, archerAimPx, ripostePx, blessPx, discPx, hudBar, barFill } from '../pixel/drawPixel.js';
 
 const darker = (c) => (c[0] === '#' && c.length === 7 ? '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.58).toString(16).padStart(2, '0')).join('') : c);
 
@@ -20,6 +20,7 @@ export function drawEnemies(rd, game, alpha) {
       size *= 0.6 + 0.4 * k;
     }
     if (a <= 0.01) continue;
+    const head = enemyTop(rd, e, y) ?? y - r * 0.8; // the top of its picture (bars and stars over it)
     const wob = e.staggerTime > 0 && !e.dying ? Math.sin(e.staggerTime * 60) * 2 : 0;
     const base = rd.lookOf(e).color, fill = flash ? '#ffffff' : e.strikeTime > 0 ? '#ff3b30' : e.mods.enhanced ? darker(base) : base; // enhanced: bigger and darker
     ctx.globalAlpha = a;
@@ -132,19 +133,19 @@ export function drawEnemies(rd, game, alpha) {
       ctx.stroke();
     }
     // stunned: little stars circling over the head
-    if (e.stunTime > 0 && !e.dying && !drawStarsPx(rd, x, y - r * 1.25)) {
+    if (e.stunTime > 0 && !e.dying && !drawStarsPx(rd, x, head - 5)) {
       const t = performance.now() / 160;
       ctx.fillStyle = '#ffe08a';
       for (let i = 0; i < 3; i++) {
         const a = t + (i * Math.PI * 2) / 3;
         ctx.beginPath();
-        ctx.arc(x + Math.cos(a) * r * 0.8, y - r * 1.25 + Math.sin(a) * r * 0.25, 2.6, 0, Math.PI * 2);
+        ctx.arc(x + Math.cos(a) * r * 0.8, head - 5 + Math.sin(a) * r * 0.25, 2.6, 0, Math.PI * 2);
         ctx.fill();
       }
     }
     // angry (riposte ready): a pulsing red reach ring that fades as the anger runs out
     if (e.angerTime > 0 && !e.dying && !e.hidden) {
-      const reach = r + (e.tcfg.attackRange || 0) + game.player.radius;
+      const reach = r + e.range + game.player.radius;
       const fade = Math.min(1, e.angerTime / 0.4);
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 70);
       if (e.riposteDir) { // only the cone it strikes into (aimed at the hero a moment after the blow; fainter until armed)
@@ -169,14 +170,14 @@ export function drawEnemies(rd, game, alpha) {
       const w = r * 2.2, h = 5;
       if (typeof document !== 'undefined') { // pixels on the world's grid, like the hero's bar
         const pw = Math.max(3, Math.round(w / WORLD)), ph = Math.max(1, Math.round(h / WORLD)), snap = (v) => Math.round(v / WORLD) * WORLD, enh = e.mods.enhanced;
-        hudBar(ctx, snap(x - ((pw + 2) * WORLD) / 2), snap(y - size / 2 - 12), pw, ph, WORLD, barFill(e.hp / e.maxHp, pw), 0,
+        hudBar(ctx, snap(x - ((pw + 2) * WORLD) / 2), snap(head - 18), pw, ph, WORLD, barFill(e.hp / e.maxHp, pw), 0,
           { edge: 'rgba(20,15,26,0.85)', back: '#20141a', fill: enh ? '#e6b84a' : '#d0453f', lit: enh ? '#fff0a8' : '#f07060', trail: '#f2ece4' });
         continue;
       }
       ctx.fillStyle = '#20141a';
-      ctx.fillRect(x - w / 2, y - size / 2 - 12, w, h);
+      ctx.fillRect(x - w / 2, head - 18, w, h);
       ctx.fillStyle = e.mods.enhanced ? '#e6b84a' : '#d0453f';
-      ctx.fillRect(x - w / 2, y - size / 2 - 12, w * (e.hp / e.maxHp), h);
+      ctx.fillRect(x - w / 2, head - 18, w * (e.hp / e.maxHp), h);
     }
   }
 }

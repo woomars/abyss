@@ -62,7 +62,7 @@ export class EffectManager {
     });
     events.on('enemyStrike', (e) => {
       if (!e.riposte && e.enemy.isElite && !e.enemy.isBoss && e.enemy.tcfg && e.enemy.windupDir) { // the orc's heavy swing: its cone flashes red, grit flies along it
-        const reach = e.enemy.radius + (e.enemy.tcfg.attackRange || 0) + 16, dir = e.enemy.windupDir, arc = e.enemy.meleeArc;
+        const reach = e.enemy.radius + e.enemy.range + 16, dir = e.enemy.windupDir, arc = e.enemy.meleeArc;
         this.floods.push({ x: e.pos.x, y: e.pos.y, r: reach, dir, arc, life: 0.35, max: 0.35 });
         const a0 = Math.atan2(dir.y, dir.x), half = (arc * Math.PI) / 360;
         for (const a of [a0 - half, a0, a0 + half]) this.spark(e.pos.x, e.pos.y, { x: Math.cos(a), y: Math.sin(a) }, 3, reach * 3, '#ff8a5a', 3, 0.3);

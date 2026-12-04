@@ -14,10 +14,10 @@ export const shieldbearerAI = {
     s.bash -= dt;
     const dx = p.x - e.pos.x, dy = p.y - e.pos.y, d = Math.hypot(dx, dy) || 1;
     const gap = d - e.radius - game.player.radius;
-    if (s.bash <= 0 && e.aggressive && gap <= (e.tcfg.attackRange || 0) + A.bashReach) {
+    if (s.bash <= 0 && e.aggressive && gap <= e.range + A.bashReach * e.mods.size) {
       s.bash = A.bashEvery;
       s.hold = A.bashWarn;
-      game.hazards.cone({ x: e.pos.x, y: e.pos.y, dir: { x: dx / d, y: dy / d }, radius: e.radius + (e.tcfg.attackRange || 0) + A.bashReach, arcDeg: A.bashArc, delay: A.bashWarn, damage: e.attack, owner: e, anchor: true });
+      game.hazards.cone({ x: e.pos.x, y: e.pos.y, dir: { x: dx / d, y: dy / d }, radius: e.radius + e.range + A.bashReach * e.mods.size, arcDeg: A.bashArc, delay: A.bashWarn, damage: e.attack, owner: e, anchor: true });
       return { x: 0, y: 0 };
     }
     if (gap <= A.stopGap) return { x: 0, y: 0 };

@@ -43,7 +43,7 @@ export function drawTelegraphs(rd, game, alpha) {
   for (const e of game.enemies.all()) {
     if (!(e.windupTime > 0) || e.dying || !rd.isVisible(e.pos, e.radius * 4)) continue;
     const { x, y } = rd.lerpPos(e.prevPos, e.pos, alpha);
-    const reach = e.radius + (e.tcfg.attackRange || 0) + 16 + (e.lunge || 0);
+    const reach = e.radius + e.range + 16 + (e.lunge || 0);
     const total = e.windupMax || e.tcfg.attackWindup || 0.2;
     const k = 1 - e.windupTime / total, st = telegraphStyle(k, total - e.windupTime, rd.config.look.render.telegraphFlash);
     if (telegraphPx(rd, e, x, y, reach, k, st)) continue; // drawn as pixels

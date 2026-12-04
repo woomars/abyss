@@ -12,7 +12,7 @@ export const bomberAI = {
 
   update(e, dt, game) {
     const s = e.ai, A = e.root.ai.bomber, fb = s.field && game.config.dungeon.mobs ? game.config.dungeon.mobs.bomber : null;
-    const bl = fb ? { radius: fb.radius, warn: fb.fuse } : e.tcfg.blast;
+    const b0 = fb ? { radius: fb.radius, warn: fb.fuse } : e.tcfg.blast, bl = { radius: b0.radius * e.mods.size, warn: b0.warn }; // a bigger bomber, a bigger blast (as its drawn ring)
     const p0 = game.player.pos;
     if (fb && !s.warned && Math.hypot(p0.x - e.pos.x, p0.y - e.pos.y) - e.radius - game.player.radius <= fb.fuseRange) s.fuse = fb.fuse; // lit
     s.fuse -= dt;

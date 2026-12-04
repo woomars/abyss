@@ -289,12 +289,40 @@ export function drawEnemyPx(rd, game, e, x, y, flash) {
   if (e.strikeTime > 0 && !e.dying) { // its swing: the crescent over its reach
     const sl = rd.px.get(m.slash);
     if (sl) {
-      const reach = e.radius + (e.tcfg.attackRange || 0) + game.player.radius;
+      const reach = e.radius + e.range + game.player.radius;
       const l = sl.a.anims[`d${dir8(Math.atan2(to.y, to.x))}`];
       rd.px.frame(rd.ctx, sl.a, sl.img, l[Math.max(0, Math.min(l.length - 1, Math.floor((1 - e.strikeTime / 0.18) * l.length)))], x, y, false, reach / (SLASH_R[m.slash] * WORLD / sl.a.res));
     }
   }
   return true;
+}
+
+// the top of a mob's picture (world y), its feet at the hit centre's y: bars and stars sit over its head.
+// The highest drawn row of its standing frame (n) is read from the picture once. null: not a sheet mob, or not loaded yet
+const TOPS = new WeakMap();
+function sheetTop(s, n) {
+  if (TOPS.has(s.img)) return TOPS.get(s.img);
+  if (!ready(s.img) || typeof document === 'undefined') return null;
+  const a = s.a, c = document.createElement('canvas');
+  c.width = a.w; c.height = a.h;
+  const g = c.getContext('2d');
+  g.drawImage(s.img, (n % a.cols) * a.w, Math.floor(n / a.cols) * a.h, a.w, a.h, 0, 0, a.w, a.h);
+  const d = g.getImageData(0, 0, a.w, a.h).data;
+  // the first row a third as wide as its widest (a raised spear or axe is not its head)
+  const rows = [];
+  for (let y = 0; y < a.ay; y++) { let n = 0; for (let x = 0; x < a.w; x++) if (d[(y * a.w + x) * 4 + 3] > 0) n++; rows.push(n); }
+  const wide = Math.max(...rows) / 3;
+  let top = rows.findIndex((n) => n >= wide);
+  if (top < 0) top = a.ay;
+  TOPS.set(s.img, a.ay - top);
+  return a.ay - top;
+}
+export function enemyTop(rd, e, y) {
+  const m = ENEMY[e.type];
+  if (!m || e.cloneOf || !rd.px) return null;
+  const s = rd.px.get(m.key), l = s && (s.a.anims[m.still ? m.idle || 'idle' : (m.idle || 'idle') + '_down'] || [0]), h = s && sheetTop(s, l[0]);
+  if (h == null) return null;
+  return (m.centre ? y : y + e.radius * FEET) - h * (WORLD / s.a.res) * (e.mods.size || 1);
 }
 
 // the hero's swing (not the wind wave): the blue crescent, mirrored for the backhand swing

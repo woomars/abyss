@@ -27,7 +27,7 @@ export class Fx {
     const shakeCfg = () => config.look.camera.shake;
     events.on('hit', (h) => {
       const s = shakeCfg()[h.crit ? 'crit' : h.strong ? 'strong' : 'normal'];
-      if (s) this.shake.add(s);
+      if (s && h.skill !== 'wraith' && h.skill !== 'thrall') this.shake.add(s); // allied wraiths' blows: no shake
       this.enemies.onHit(h);
     });
     events.on('enemyHurt', (h) => this.enemies.onHit(h));

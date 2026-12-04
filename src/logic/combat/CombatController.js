@@ -165,7 +165,7 @@ export class CombatController {
     const dir = d > 1e-6 ? { x: dx / d, y: dy / d } : { x: this.inputDir.x, y: this.inputDir.y };
     const hits = slashHits(p.pos, dir, this.enemies.targetable(), { radius: this.slashRadius, arcDeg: c.slashArcDeg, maxTargets: c.maxTargets });
     if (!hits.includes(t)) hits.unshift(t);
-    const rest = c.chainRest || 0;
+    const rest = (c.chainRest || 0) / (1 + this.bonus().attackSpeed); // faster attacks, a shorter rest (attack speed +100%: half)
     if (rest > 0) { // strikes in a row land at once; the (chain count + 1)th starts the rest
       this.streakGap = rest;
       if (++this.streak >= this.chainCount + 1) { this.streak = 0; this.restTimer = rest; }

@@ -6,9 +6,9 @@
     "_normal": "일반 적 (지금 3%에서 올림)",
     "normal": 0.05,
     "_enhanced": "강화된 적 (붉게 빛나는 큰 적)",
-    "enhanced": 0.12,
+    "enhanced": 0.08,
     "_elite": "오크 전사",
-    "elite": 0.15
+    "elite": 0.08
   },
 
   "boss": {
@@ -24,7 +24,7 @@
   "eliteRoom": {
     "_설명": "정예의 방을 정리하면 주는 확정 장비",
     "count": 1,
-    "minGrade": "rare"
+    "minGrade": "uncommon"
   },
 
   "gradeTable": {
@@ -32,29 +32,29 @@
     "_columns": "floor = 지하 층, 그 뒤는 일반·고급·희귀·영웅·전설 가중치",
     "columns": ["floor", "common", "uncommon", "rare", "epic", "legendary"],
     "rows": [
-      [1,   54, 28, 12.5,  4.3, 1.1],
-      [20,  31, 36, 22,    9,   2.6],
-      [40,   7, 44, 32,   14,   4.2],
-      [60,   5, 52, 42,   19,   5.8],
-      [80,   5, 60, 52,   24,   7.4],
-      [100,  5, 68, 62,   29,   9]
+      [1,   80, 20, 0,  0, 0],
+      [20,  75, 20, 5,    0,   0],
+      [40,  55, 20, 10,   5,   0],
+      [60,  50, 20, 10,   7,   1],
+      [80,  50, 20, 10,   9,   1.5],
+      [100,  50, 20, 10,   12,   2]
     ]
   },
 
   "set": {
     "_설명": "전설 드랍 중 일부가 세트 장비(세트 등급, 전설 위)로 바뀐다. 값은 옛 값의 절반",
     "_base": "1층 확률",
-    "base": 0.03,
+    "base": 0.003,
     "_perFloor": "층마다 더해지는 확률",
-    "perFloor": 0.003,
+    "perFloor": 0.0003,
     "_max": "최대 확률",
-    "max": 0.12
+    "max": 0.01
   },
 
   "quality": {
     "_설명": "품질(상급·최상급) 확률. 확률 = base + perFloor × 층, max까지. 보스 드랍은 bossBonus를 더한다",
-    "superior": { "base": 0.15, "perFloor": 0.015, "max": 0.45 },
-    "masterwork": { "base": 0.03, "perFloor": 0.01, "max": 0.3 },
-    "bossBonus": 0.1
+    "superior": { "base": 0.05, "perFloor": 0.005, "max": 0.4 },
+    "masterwork": { "base": 0.03, "perFloor": 0.001, "max": 0.13 },
+    "bossBonus": 0.05
   }
 }

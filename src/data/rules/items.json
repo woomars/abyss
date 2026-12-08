@@ -93,31 +93,31 @@
     "uncommon": {
       "affixes": 1,
       "mult": 1.15,
-      "powder": 1,
+      "powder": 2,
       "survive": 0
     },
     "rare": {
       "affixes": 2,
       "mult": 1.3,
-      "powder": 2,
+      "powder": 4,
       "survive": 0.1
     },
     "epic": {
       "affixes": 3,
       "mult": 1.5,
-      "powder": 3,
+      "powder": 8,
       "survive": 0.25
     },
     "legendary": {
       "affixes": 3,
       "mult": 1.75,
-      "powder": 5,
+      "powder": 16,
       "survive": 0.8
     },
     "set": {
       "affixes": 4,
       "mult": 2,
-      "powder": 8,
+      "powder": 32,
       "survive": 1,
       "engraveOnly": true
     }
@@ -158,11 +158,11 @@
     },
     "armor": {
       "stat": "armor",
-      "value": 0.04
+      "value": 0.02
     },
     "gloves": {
       "stat": "armor",
-      "value": 0.04
+      "value": 0.02
     },
     "boots": {
       "stat": "speed",
@@ -180,7 +180,7 @@
   "_baseExtra": "부위별 나머지 기본 능력치 (첫 기본 능력치와 같은 배율). 무기 = 공격력·치명타, 투구 = 최대 체력·치명타·받는 피해, 갑옷 = 받는 피해·최대 체력·치명타, 방패 = 받는 피해·최대 체력, 신발 = 이동 속도·치명타 (2026-11-19)",
   "baseExtra": {
     "weapon": [{ "stat": "crit", "value": 0.01 }],
-    "helm": [{ "stat": "crit", "value": 0.01 }, { "stat": "armor", "value": 0.02 }],
+    "helm": [{ "stat": "crit", "value": 0.01 }, { "stat": "armor", "value": 0.01 }],
     "armor": [{ "stat": "maxHp", "value": 8 }, { "stat": "crit", "value": 0.01 }],
     "gloves": [{ "stat": "maxHp", "value": 8 }],
     "boots": [{ "stat": "crit", "value": 0.01 }]
@@ -232,7 +232,7 @@
       "prefix": "잔혹한"
     },
     "armor": {
-      "value": 0.03,
+      "value": 0.02,
       "prefix": "단단한"
     },
     "maxHp": {
@@ -368,8 +368,8 @@
       "mult": 1.5
     },
     "comboRise": {
-      "label": "콤보 5마다 공격력이 20% 더 오른다",
-      "comboStep": 0.2
+      "label": "콤보 5마다 공격력이 10% 더 오른다",
+      "comboStep": 0.1
     },
     "dashEvade": {
       "label": "돌진을 시작할 때 0.25초 무적 (2초마다)",
@@ -503,7 +503,7 @@
     "scatter": 40
   },
   "_pocketSize": "주머니 칸 수 (대장간 화면 격자도 이 칸 수만큼)",
-  "pocketSize": 35,
+  "pocketSize": 49,
   "_enhance": "강화: 최대 단계, 가루 점수, 단계별 필요 점수, 단계별 능력치 보너스",
   "enhance": {
     "max": 10,
@@ -536,7 +536,7 @@
       0.75,
       1
     ],
-    "refund": 0.5
+    "refund": 0.8
   },
   "_inheritNote": "흡혈의 힘이 대를 잇지 못했을 때 문구",
   "inheritNote": "흡혈의 힘은 대를 잇지 못했다",
@@ -547,7 +547,7 @@
     "text": "유산의 증표 — 분해하지 않는 한 영원히 대를 잇는다"
   },
   "_setSurvive": "세트 장비가 죽을 때 대를 이을 확률",
-  "setSurvive": 0.6,
+  "setSurvive": 1.0,
   "_shapes": "부위별 그림 모양 코드: 기본 이름(접두어 뺀 이름) -> 모양, 맞는 이름이 없으면(전설·세트) default. 장비를 만들 때 item.shape 로 정해진다",
   "shapes": {
     "weapon": { "default": "long", "names": { "장검": "long", "나무 칼": "long", "단검": "dagger", "대검": "great", "도끼": "axe" } },

@@ -90,7 +90,7 @@
     "guardFrac": 0.04,
     "_sigils": "마법사 단계 마법진 수",
     "sigils": {
-      "count": 3
+      "count": 5
     },
     "_shieldMul": "소환사 보호막 중 받는 피해 배율",
     "shieldMul": 0.4,
@@ -106,12 +106,12 @@
     },
     "_clones": "암살자 단계 분신 수(진짜는 하나)",
     "clones": {
-      "count": 3
+      "count": 10
     },
     "_frontMul": "골렘 단계: 앞쪽(보는 방향 ± frontArc/2)에서 맞으면 피해 배율",
-    "frontMul": 0.25,
+    "frontMul": 0.1,
     "_frontArc": "골렘 단계: 방어하는 앞쪽 각도(도)",
-    "frontArc": 140
+    "frontArc": 160
   },
   "phases": {
     "_설명": "체력에 따라 바뀌는 단계. from = 체력 비율이 이 값 이하가 되면 이 단계. ai = 싸우는 방식(warrior 전사, mage 마법사, summoner 소환사, ranged 원거리, mirror 거울 — 내 기술을 같은 피해로 따라 함). quest = 무적 조건(guard 방어 게이지, sigils 마법진, minions 졸개, null 없음). exposed = 퀘스트를 깬 뒤 빈틈(초). keep = 거리 유지 [가까이, 멀리]. patterns = 쓰는 패턴(아래 patterns 이름). 단계 순서: 전사 → 마법사 → 소환사 → 원거리 → 암살자 → 골렘 → 거울. 각 타입 단계는 체력의 약 11.5%, 거울은 약 30.8%(옛 길이 그대로). 암살자 퀘스트 clones = 분신 중 진짜를 맞히면 빈틈, 골렘 퀘스트 backWeak = 앞에서는 피해 감소·등이 약점(무적 아님) speedMul = 그 단계 이동 속도 배율(골렘 단계는 느리게)",
@@ -312,7 +312,7 @@
     "m_fields": {
       "_설명": "마법사: 시간차 장판 여러 개",
       "kind": "fields",
-      "count": 6,
+      "count": 10,
       "radius": 110,
       "spread": 560,
       "windup": 0.9,
@@ -348,7 +348,7 @@
       "_설명": "소환사: 졸개 소환",
       "kind": "summon",
       "type": "soldier",
-      "count": 5,
+      "count": 10,
       "windup": 0.7,
       "recover": 0.24,
       "maxMinions": 16,
@@ -374,7 +374,7 @@
     "s_fields": {
       "_설명": "소환사: 장판",
       "kind": "fields",
-      "count": 3,
+      "count": 10,
       "radius": 85,
       "spread": 170,
       "windup": 0.9,
@@ -427,7 +427,7 @@
     "r_zones": {
       "_설명": "원거리 화면 전체: 순차 고리",
       "kind": "zones",
-      "count": 5,
+      "count": 7,
       "windup": 0.9,
       "stagger": 0.438,
       "damage": 27,
@@ -459,7 +459,7 @@
       "_설명": "암살자: 단검 부채꼴 투척",
       "kind": "fan",
       "windup": 0.55,
-      "count": 6,
+      "count": 10,
       "arcDeg": 55,
       "speed": 580,
       "radius": 7,
@@ -472,7 +472,7 @@
       "_설명": "암살자 화면 전체: 분신이 차례로 방을 가로지르는 선(틈으로 피함)",
       "kind": "crossing",
       "windup": 1,
-      "count": 6,
+      "count": 10,
       "gap": 0.3,
       "width": 70,
       "damage": 30,

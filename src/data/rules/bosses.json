@@ -27,7 +27,7 @@
     "_fromFloor": "이 층부터 보스가 두 마리",
     "fromFloor": 61,
     "_hp": "두 마리일 때 각자 체력 배율",
-    "hp": 0.65,
+    "hp": 0.8,
     "_roomScale": "두 마리일 때 보스방 크기 배율 (좁아짐을 적용한 뒤)",
     "roomScale": 1.15
   },
@@ -43,8 +43,8 @@
     "_active": "피해선이 도는 시간(초)",
     "active": 2.5,
     "_turnDelay": "플레이어가 반대로 피하면 방향을 바꾸기까지 걸리는 시간(초)",
-    "turnDelay": 0.35,
+    "turnDelay": 0.5,
     "_tipSpeed": "선 끝이 도는 속도 = 플레이어 이동 속도 × 이 값",
-    "tipSpeed": 1.1
+    "tipSpeed": 1.2
   }
 }

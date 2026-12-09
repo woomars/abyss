@@ -297,6 +297,47 @@ export function drawEnemyPx(rd, game, e, x, y, flash) {
   return true;
 }
 
+// ---- bosses (asset_dev/images/boss/<archetype>/dot_gen, tools/art/svgpx/boss_sheets.py) ----
+// every boss sheet has the same actions: idle, walk, windA/actA, windB/actB, cast, recover, exposed, stagger, hurt, die.
+// which of A / B / cast a pattern kind shows, by archetype (anything not listed: A, the basic attacks too)
+const BOSS_ROLE = {
+  warrior: { summon: 'cast', slam: 'B', ring: 'B', band: 'B' },
+  mage: { fields: 'B', blink: 'cast' },
+  summoner: { summon: 'B', bombers: 'B', empower: 'cast', shield: 'cast' },
+  ranged: { volley: 'B', zones: 'B', fields: 'cast' },
+  assassin: { fan: 'B', cloneCharge: 'cast' },
+  golem: { boulder: 'B', earthquake: 'cast' },
+};
+const bossAct = (e, kind) => (BOSS_ROLE[e.tcfg.ai] || {})[kind] || 'A';
+
+// a boss from its own sheet, at (x, y) (an assassin's decoy is the boss drawn at the decoy's spot); false: no sheet
+export function bossPx(rd, game, e, x, y, flash) {
+  const s = rd.px && rd.px.get(e.type);
+  if (!s) return false;
+  const a = s.a, ai = e.ai || {}, t = performance.now() / 1000 + (e.id || 0) * 0.37, pp = game.player.pos;
+  const p = e.tcfg.patterns && ai.pattern ? e.tcfg.patterns[ai.pattern] : null, X = p ? bossAct(e, p.kind) : 'A';
+  const moving = Math.hypot(e.pos.x - e.prevPos.x, e.pos.y - e.prevPos.y) > 0.01;
+  const busy = ai.state === 'windup' || ai.state === 'act';
+  const to = busy && ai.dir ? ai.dir : moving && !e.stunTime ? { x: e.pos.x - e.prevPos.x, y: e.pos.y - e.prevPos.y } : { x: pp.x - x, y: pp.y - y };
+  const f = face(Math.atan2(to.y, to.x)), anim = (n) => a.anims[`${n}_${f.d}`];
+  const at = (n, k) => anim(n)[Math.max(0, Math.min(anim(n).length - 1, Math.floor(k * anim(n).length)))];
+  const lp = (n, fps) => anim(n)[Math.floor(t * fps) % anim(n).length];
+  let n;
+  if (e.dying) n = at('die', 1 - e.deathTimer / e.root.deathTime);
+  else if (e.stunTime > 0) n = lp('stagger', 5);
+  else if (ai.state === 'windup') n = lp(X === 'cast' ? 'cast' : 'wind' + X, 3);
+  else if (ai.state === 'act') n = lp(X === 'cast' ? 'cast' : 'act' + X, 8);
+  else if (ai.state === 'basic') n = lp('windA', 3);
+  else if (ai.state === 'recover') n = lp('recover', 4);
+  else if (flash) n = anim('hurt')[0];
+  else if (ai.qphase === 'exposed' && !moving) n = lp('exposed', 2);
+  else n = moving ? lp('walk', 8) : lp('idle', 2);
+  const k = e.radius / (a.R || e.radius), feet = y + e.radius * FEET; // drawn as big as its hit circle
+  shadow(rd, 'shadowBig', x, feet, e.radius / 26);
+  rd.px.frame(rd.ctx, a, flash && ready(s.white) ? s.white : s.img, n, x, feet, f.flip, k);
+  return true;
+}
+
 // the top of a mob's picture (world y), its feet at the hit centre's y: bars and stars sit over its head.
 // The highest drawn row of its standing frame (n) is read from the picture once. null: not a sheet mob, or not loaded yet
 const TOPS = new WeakMap();
@@ -319,7 +360,11 @@ function sheetTop(s, n) {
 }
 export function enemyTop(rd, e, y) {
   const m = ENEMY[e.type];
-  if (!m || e.cloneOf || !rd.px) return null;
+  if (e.isBoss || e.cloneOf) { // a boss (or a decoy, as its boss): its sheet's standing frame, at its scale
+    const b = e.cloneOf || e, s = rd.px && rd.px.get(b.type), l = s && s.a.anims.idle_down, h = l && sheetTop(s, l[0]);
+    return h == null ? null : y + e.radius * FEET - h * (WORLD / s.a.res) * (e.radius / (s.a.R || e.radius));
+  }
+  if (!m || !rd.px) return null;
   const s = rd.px.get(m.key), l = s && (s.a.anims[m.still ? m.idle || 'idle' : (m.idle || 'idle') + '_down'] || [0]), h = s && sheetTop(s, l[0]);
   if (h == null) return null;
   return (m.centre ? y : y + e.radius * FEET) - h * (WORLD / s.a.res) * (e.mods.size || 1);

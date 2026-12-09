@@ -1,5 +1,5 @@
 import { tr } from '../../i18n/index.js';
-import { founderPx } from '../pixel/drawPixel.js';
+import { founderPx, bossPx } from '../pixel/drawPixel.js';
 
 // boss: heavy octagon body with horns; glows red when enraged
 export function drawBossBody(rd, e, x, y, fill, game = null) {
@@ -40,6 +40,7 @@ export function drawBossBody(rd, e, x, y, fill, game = null) {
     ctx.beginPath(); ctx.arc(x, y, rr * 1.2, e.ai.face - half, e.ai.face + half); ctx.stroke();
   }
   if (shape === 'knight') { if (!founderPx(rd, game, e, x, y, fill === '#ffffff')) drawFounder(rd, e, x, y); return; }
+  if (game && bossPx(rd, game, e, x, y, fill === '#ffffff')) return; // its sheet (an assassin's decoy comes here as its boss, at its own spot)
   ctx.beginPath();
   if (shape === 'robed') { // mage: tall robe with a hood point
     ctx.moveTo(x, y - r * 1.25); ctx.lineTo(x + r * 0.95, y + r); ctx.lineTo(x - r * 0.95, y + r); ctx.closePath();

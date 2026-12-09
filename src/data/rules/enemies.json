@@ -108,7 +108,7 @@
       "hp": 700,
       "attack": 19,
       "speed": 144,
-      "radius": 40,
+      "radius": 60,
       "patterns": {
         "smash": {
           "kind": "cone",
@@ -198,7 +198,7 @@
       "hp": 1800,
       "attack": 28,
       "speed": 153,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "cone": {
           "kind": "cone",
@@ -327,7 +327,7 @@
       "hp": 700,
       "attack": 19,
       "speed": 150,
-      "radius": 40,
+      "radius": 60,
       "patterns": {
         "triple": {
           "kind": "triple",
@@ -420,7 +420,7 @@
       "hp": 630,
       "attack": 19,
       "speed": 160,
-      "radius": 40,
+      "radius": 60,
       "patterns": {
         "fields": {
           "kind": "fields",
@@ -500,7 +500,7 @@
       "hp": 630,
       "attack": 19,
       "speed": 160,
-      "radius": 40,
+      "radius": 60,
       "patterns": {
         "spiral": {
           "kind": "spiral",
@@ -577,7 +577,7 @@
       "hp": 595,
       "attack": 19,
       "speed": 162,
-      "radius": 40,
+      "radius": 60,
       "patterns": {
         "volley": {
           "kind": "volley",
@@ -651,7 +651,7 @@
       "hp": 595,
       "attack": 19,
       "speed": 162,
-      "radius": 40,
+      "radius": 60,
       "patterns": {
         "lines": {
           "kind": "lines",
@@ -712,7 +712,7 @@
       "hp": 630,
       "attack": 19,
       "speed": 119,
-      "radius": 40,
+      "radius": 60,
       "patterns": {
         "summon": {
           "kind": "summon",
@@ -787,7 +787,7 @@
       "hp": 630,
       "attack": 19,
       "speed": 119,
-      "radius": 40,
+      "radius": 60,
       "patterns": {
         "summon": {
           "kind": "summon",
@@ -856,7 +856,7 @@
       "hp": 1500,
       "attack": 30,
       "speed": 150,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "charge": {
           "kind": "charge",
@@ -958,7 +958,7 @@
       "hp": 1425,
       "attack": 30,
       "speed": 150,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "triple": {
           "kind": "triple",
@@ -1052,7 +1052,7 @@
       "hp": 1350,
       "attack": 30,
       "speed": 160,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "fields": {
           "kind": "fields",
@@ -1137,7 +1137,7 @@
       "hp": 1350,
       "attack": 30,
       "speed": 160,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "blink": {
           "kind": "blink",
@@ -1221,7 +1221,7 @@
       "hp": 1275,
       "attack": 30,
       "speed": 162,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "lines": {
           "kind": "lines",
@@ -1284,7 +1284,7 @@
       "hp": 1275,
       "attack": 30,
       "speed": 162,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "fan": {
           "kind": "fan",
@@ -1368,7 +1368,7 @@
       "hp": 1350,
       "attack": 30,
       "speed": 119,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "summon": {
           "kind": "summon",
@@ -1443,7 +1443,7 @@
       "hp": 1350,
       "attack": 30,
       "speed": 119,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "summon": {
           "kind": "summon",
@@ -1518,7 +1518,7 @@
       "hp": 1900,
       "attack": 30,
       "speed": 150,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "triple": {
           "kind": "triple",
@@ -1620,7 +1620,7 @@
       "hp": 1805,
       "attack": 30,
       "speed": 160,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "spiral": {
           "kind": "spiral",
@@ -1706,7 +1706,7 @@
       "hp": 1805,
       "attack": 30,
       "speed": 160,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "seeker": {
           "kind": "seeker",
@@ -1791,7 +1791,7 @@
       "hp": 1710,
       "attack": 30,
       "speed": 162,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "volley": {
           "kind": "volley",
@@ -1865,7 +1865,7 @@
       "hp": 1710,
       "attack": 30,
       "speed": 162,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "lines": {
           "kind": "lines",
@@ -1939,7 +1939,7 @@
       "hp": 1805,
       "attack": 30,
       "speed": 119,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "summon": {
           "kind": "summon",
@@ -2024,7 +2024,7 @@
       "hp": 1805,
       "attack": 30,
       "speed": 119,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "summon": {
           "kind": "summon",
@@ -2100,7 +2100,7 @@
       "hp": 660,
       "attack": 19,
       "speed": 175,
-      "radius": 36,
+      "radius": 54,
       "patterns": {
         "shadowStrike": {
           "kind": "shadowStrike",
@@ -2191,7 +2191,7 @@
       "hp": 660,
       "attack": 19,
       "speed": 175,
-      "radius": 36,
+      "radius": 54,
       "patterns": {
         "shadowStrike": {
           "kind": "shadowStrike",
@@ -2282,7 +2282,7 @@
       "hp": 1400,
       "attack": 30,
       "speed": 178,
-      "radius": 42,
+      "radius": 63,
       "patterns": {
         "shadowStrike": {
           "kind": "shadowStrike",
@@ -2373,7 +2373,7 @@
       "hp": 1400,
       "attack": 30,
       "speed": 178,
-      "radius": 42,
+      "radius": 63,
       "patterns": {
         "shadowStrike": {
           "kind": "shadowStrike",
@@ -2464,7 +2464,7 @@
       "hp": 1800,
       "attack": 30,
       "speed": 180,
-      "radius": 48,
+      "radius": 72,
       "patterns": {
         "shadowStrike": {
           "kind": "shadowStrike",
@@ -2555,7 +2555,7 @@
       "hp": 1800,
       "attack": 30,
       "speed": 180,
-      "radius": 48,
+      "radius": 72,
       "patterns": {
         "shadowStrike": {
           "kind": "shadowStrike",
@@ -2646,7 +2646,7 @@
       "hp": 700,
       "attack": 19,
       "speed": 70,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "crackSlam": {
           "kind": "crackSlam",
@@ -2731,7 +2731,7 @@
       "hp": 700,
       "attack": 19,
       "speed": 70,
-      "radius": 46,
+      "radius": 69,
       "patterns": {
         "crackSlam": {
           "kind": "crackSlam",
@@ -2816,7 +2816,7 @@
       "hp": 1500,
       "attack": 30,
       "speed": 70,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "crackSlam": {
           "kind": "crackSlam",
@@ -2901,7 +2901,7 @@
       "hp": 1500,
       "attack": 30,
       "speed": 70,
-      "radius": 52,
+      "radius": 78,
       "patterns": {
         "crackSlam": {
           "kind": "crackSlam",
@@ -2986,7 +2986,7 @@
       "hp": 1850,
       "attack": 30,
       "speed": 70,
-      "radius": 58,
+      "radius": 87,
       "patterns": {
         "crackSlam": {
           "kind": "crackSlam",
@@ -3071,7 +3071,7 @@
       "hp": 1850,
       "attack": 30,
       "speed": 70,
-      "radius": 58,
+      "radius": 87,
       "patterns": {
         "crackSlam": {
           "kind": "crackSlam",

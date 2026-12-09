@@ -22,7 +22,10 @@ export class PixelArt {
           }
           this.doll = { a: atlas, imgs };
         } else {
-          for (const [k, a] of Object.entries(atlas)) this.sheets[k] = { a, img: img(`${dir}/${k}.png`), white: a.white ? img(`${dir}/${k}_white.png`) : null };
+          for (const [k, a] of Object.entries(atlas)) {
+            const load = () => ({ img: img(`${dir}/${k}.png`), white: a.white ? img(`${dir}/${k}_white.png`) : null });
+            this.sheets[k] = dir.startsWith('boss/') ? { a, load } : { a, ...load() }; // 36 bosses: each sheet loads when first asked for
+          }
         }
       }
     }).catch(() => {});
@@ -31,6 +34,7 @@ export class PixelArt {
   // a sheet ready to draw, or null
   get(key) {
     const s = this.sheets[key];
+    if (s && s.load) { Object.assign(s, s.load()); delete s.load; }
     return s && ready(s.img) ? s : null;
   }
 

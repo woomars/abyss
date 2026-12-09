@@ -91,6 +91,10 @@ export class Arena {
         else { y = p.y + p.h + radius; ny += 1; }
       }
     }
+    if (!this.cfg.circle) { // a pillar's push never ends past the room's edge (a big boss squeezed between them)
+      x = Math.max(radius, Math.min(this.width - radius, x));
+      y = Math.max(radius, Math.min(this.height - radius, y));
+    }
     let normal = null;
     if (hitWall) {
       const l = Math.hypot(nx, ny);

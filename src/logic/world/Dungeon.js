@@ -11,6 +11,21 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // the exit fades to the next room. Treasure rooms follow some floors; boss floors spawn a boss.
 // Pure game logic (driven by Game.update), emits events for HUD / sound / music.
 
+// where the next one of a spawning group stands: the first at the center, each other one beside a random
+// earlier one, its body gap[0]..gap[1] px off it and at least gap[0] off every other (apart, yet within a
+// chain's reach so the first strike can run through them). ok(q): free of walls and pillars.
+export function groupSpot(center, placed, radius, gap, rng, ok = () => true) {
+  if (!placed.length) return { x: center.x, y: center.y };
+  let q = null;
+  for (let tries = 0; tries < 16; tries++) {
+    const by = placed[Math.floor(rng() * placed.length) % placed.length], a = rng() * Math.PI * 2;
+    const d = by.r + radius + gap[0] + rng() * (gap[1] - gap[0]);
+    q = { x: by.x + Math.cos(a) * d, y: by.y + Math.sin(a) * d };
+    if (ok(q) && placed.every((o) => Math.hypot(o.x - q.x, o.y - q.y) >= o.r + radius + gap[0] - 1e-6)) return q;
+  }
+  return q;
+}
+
 export class Dungeon {
   constructor(cfg, game) {
     this.cfg = cfg; // config.dungeon (live)
@@ -421,7 +436,7 @@ export class Dungeon {
     const g = this.game, c = this.cfg, band = this.info.band, rng = g.rng;
     while (n > 0) {
       const group = Math.min(n, randInt(c.spawn.groupSize, rng));
-      const center = this.spawnPoint();
+      const center = this.spawnPoint(), T = g.config.enemies.types, placed = [];
       let extra = 0;
       for (let i = 0; i < group; i++) {
         const type = pickWeighted(mix, rng);
@@ -429,7 +444,9 @@ export class Dungeon {
         if (this.variant === 'elite' || (band.enhancedChance && rng() < band.enhancedChance)) {
           mods.hp *= c.enhanced.hp; mods.attack *= c.enhanced.attack; mods.size = c.enhanced.size; mods.enhanced = true; mods.riposte = !!c.enhanced.riposte;
         }
-        const s = c.spawn.groupSpread, at = { x: center.x + (rng() * 2 - 1) * s, y: center.y + (rng() * 2 - 1) * s };
+        const radius = T[type].radius * (mods.size || 1);
+        const at = groupSpot(center, placed, radius, c.spawn.groupGap, rng, (q) => !g.arena.resolveCircle(q, radius).hitWall);
+        placed.push({ x: at.x, y: at.y, r: radius });
         const troop = c.mobs && c.mobs.troops && c.mobs.troops[type];
         if (troop) { extra += this.spawnTroop(type, troop, at, mods) - 1; continue; } // its company counts in the wave
         g.enemies.spawnAt(type, at, mods);

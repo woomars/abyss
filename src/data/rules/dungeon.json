@@ -152,10 +152,13 @@
   },
   "_maxAlive": "동시에 살아 있는 적 수 (웨이브 표에 없을 때)",
   "maxAlive": 14,
-  "_spawn": "적이 나오는 자리: 플레이어와 최소·최대 거리, 무리 퍼짐·크기, 벽 여백, 기둥과 간격(px)",
+  "_spawn": "적이 나오는 자리: 플레이어와 최소·최대 거리, 무리 크기, 무리 안 적 사이 간격 groupGap(몸 가장자리끼리 최소·최대 px: 연쇄로 이어 베게 combat.json chain.range 보다 짧게), 벽 여백, 기둥과 간격(px)",
   "spawn": {
     "minDistance": 420,
-    "groupSpread": 60,
+    "groupGap": [
+      50,
+      100
+    ],
     "groupSize": [
       2,
       4

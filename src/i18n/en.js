@@ -416,7 +416,9 @@ export default {
   'guide.7.title': "Jump",
   'guide.7.body': "Tap to leap at the farthest foe, drag to pick the spot. Nothing hits you in the air, and foes in the middle of the landing are stunned. Jump over boss waves that sweep the floor.",
   'guide.8.title': "Engraving",
-  'guide.8.body': "At the forge, under [Enhance/Engrave], a legendary of a set part at +10 can take a set name with [Set engrave]. After 3, 2, 1, press three times as the red band meets the gold ring; good blows raise the chance. Now and then the band suddenly speeds up or slows down, so watch it to the end.",
+  'guide.8.body': "At the forge, under [Enhance], a legendary of a set part at +10 can take a set name with [Set engrave]. After 3, 2, 1, press three times as the red band meets the gold ring; good blows raise the chance. Now and then the band suddenly speeds up or slows down, so watch it to the end.",
+  'guide.9.title': "Weaving skills",
+  'guide.9.body': "Fill a dash chain to the end and your attacks rest for a moment. Use a skill first and the chain count drops to 0, so you can dash again at once. Weave chains and skills to keep striking without a pause.",
   // boss quests
   'boss.immuneMinions': "Invulnerable — defeat every minion",
   'boss.immuneSigils': "Invulnerable — break every sigil",

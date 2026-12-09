@@ -61,5 +61,5 @@ export function forgeRing(ctx, setId) {
   return ring;
 }
 
-// a new cycle keeps only these (11.3)
-export const cycleKeepers = (items) => items.filter((it) => it && (it.gift || it.token || it.ringSet));
+// a new cycle (back to floor 1 after floor 100) keeps only these: the founder's gift and gear with the 전승 낙인
+export const cycleKeepers = (items) => items.filter((it) => it && (it.gift || it.token));

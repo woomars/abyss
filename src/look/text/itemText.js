@@ -29,12 +29,10 @@ export function describeItem(item, cfg, look) {
     setText: set ? tr(set.name) : null,
     setAngle: set && set.angleLabel ? tr(set.angleLabel) : null,
     setJump: null, // Phase 6: set pieces no longer grow the jump; // every set piece grows the jump's landing slam
-    scar: !!item.scar,
     // heirloom: the latest owner who passed it down (and his feat for notable items)
     heirloom: item.legacy && item.legacy.length ? item.legacy[item.legacy.length - 1] : null,
     lostPower: item.lostPower ? tr(item.lostPower) : null,
     token: item.token ? tr(cfg.legacyToken.text) : null,
-    passOn: item.passOn && !item.token ? t('item.passOn') : null,
     ringSet: item.ringSet && cfg.sets[item.ringSet] ? tr(cfg.sets[item.ringSet].name) : null,
   };
 }

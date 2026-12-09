@@ -145,8 +145,8 @@ export default {
     '심연의 투구': 'Abyssal Helm', '심연의 판금': 'Abyssal Plate', '심연의 장갑': 'Abyssal Gloves', '심연의 군화': 'Abyssal Boots', '심연의 검': 'Abyssal Sword',
     '공격력 +10%': 'Attack +10%', '연쇄 횟수 +1': 'Chain Count +1', '연쇄 피해 +25%': 'Chain Damage +25%',
     '흡혈의 힘은 대를 잇지 못했다': 'The power of lifesteal did not pass down',
-    '유산의 증표': 'Mark of Legacy',
-    '유산의 증표 — 분해하지 않는 한 영원히 대를 잇는다': 'Mark of Legacy — passes down forever unless salvaged',
+    '전승 낙인': 'Heirloom Brand',
+    '전승 낙인 — 1층부터 다시 시작해도 물려받는다': 'Heirloom Brand — handed down even when the line starts again from Depth 1',
     // enemies and bosses
     '해골 전사': 'Skeleton Warrior', '오크 전사': 'Orc Warrior', '고블린 궁수': 'Goblin Archer', '망령': 'Wraith',
     '오크 대장': 'Orc Warchief', '마법진': 'Sigil', '폭탄병': 'Bomber', '해골 창병': 'Skeleton Spearman', '심연의 수문장': 'Gatekeeper of the Abyss',
@@ -298,7 +298,7 @@ export default {
     '한 생에 적 2000마리를 쓰러뜨린다': 'Slay 2000 enemies in a single life',
     '가문이 레벨 10에 오른다': 'The house reaches Lv 10', '가문이 레벨 30에 오른다': 'The house reaches Lv 30', '가문이 레벨 60에 오른다': 'The house reaches Lv 60',
     '전설 장비를 줍는다': 'Pick up legendary gear', '장비 하나를 +10까지 강화한다': 'Enhance one piece of gear to +10',
-    '세트 장비를 모두 갖춰 입는다': 'Wear every piece of a set', '장비에 유산의 증표를 새긴다': 'Engrave a Mark of Legacy on gear',
+    '세트 장비를 모두 갖춰 입는다': 'Wear every piece of a set', '장비에 전승 낙인을 찍는다': 'Put an Heirloom Brand on gear',
   },
   // affix prefixes: "<prefix> <base>" item names
   prefix: {

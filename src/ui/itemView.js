@@ -21,7 +21,7 @@ export function featLine(entry, item, cfg) {
 export function itemCell(item, cfg, look, { cls = '', size = 22 } = {}) {
   const d = describeItem(item, cfg, look);
   const q = item.quality ? ` q${item.quality}` : '';
-  return `<button class="icell g-${item.grade}${q}${item.scar ? ' scar' : ''}${item.token ? ' tok' : ''}${item.passOn ? ' pass' : ''} ${cls}" data-id="${item.id}" style="--gc:${d.gradeColor};--qc:${d.qualityColor || 'transparent'}">`
+  return `<button class="icell g-${item.grade}${q}${item.token ? ' tok' : ''} ${cls}" data-id="${item.id}" style="--gc:${d.gradeColor};--qc:${d.qualityColor || 'transparent'}">`
     + `${item.enhance ? `<span class="ilv">+${item.enhance}</span>` : ''}${relicIcon(d.icon, size)}</button>`;
 }
 
@@ -36,12 +36,11 @@ export function itemDetail(item, cfg, look) {
   const d = describeItem(item, cfg, look);
   return `<div class="idetail">
     <div class="iname" style="color:${d.gradeColor}">${d.name}</div>
-    <div class="isub">${d.gradeLabel}${d.qualityLabel ? ` · <span style="color:${d.qualityColor}">${d.qualityLabel}</span>` : ''} ${d.partLabel} · Lv ${item.level}${d.scar ? ` · <span class="iscar">${t('item.scar')}</span>` : ''}</div>
+    <div class="isub">${d.gradeLabel}${d.qualityLabel ? ` · <span style="color:${d.qualityColor}">${d.qualityLabel}</span>` : ''} ${d.partLabel} · Lv ${item.level}</div>
     ${d.lines.map((l, i) => `<div class="iline${i === 0 ? ' ibase' : ''}">${l}</div>`).join('')}
     ${d.effectText ? `<div class="ieffect">${d.effectText}</div>` : ''}
     ${d.lostPower ? `<div class="ilost">${d.lostPower}</div>` : ''}
     ${d.token ? `<div class="itoken">${d.token}</div>` : ''}
-    ${d.passOn ? `<div class="itoken">${d.passOn}</div>` : ''}
     ${d.setText ? `<div class="iset">${t('item.set', { name: d.setText })}</div>` : ''}
     ${d.ringSet ? `<div class="iset">${t('item.ringSet', { name: d.ringSet })}</div>` : ''}
     ${d.setAngle ? `<div class="iset">${d.setAngle}</div>` : ''}

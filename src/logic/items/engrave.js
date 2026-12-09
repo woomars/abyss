@@ -69,7 +69,6 @@ export function engraveItem(ctx, ecfg, id, hits, rng) {
       if (want > 0) it.affixes.push(...rollAffixes(ctx.cfg, rng, 'set', want, [...baseList(it, ctx.cfg).map((b) => b.stat), ...it.affixes.map((a) => a.stat)]));
     }
     it.engraves = (it.engraves || 0) + 1;
-    it.passOn = true; // a set engraving also passes it down once
     ctx.vault.markSeen(it);
     return { ok: true, success: true, chance, set: it.set, cost };
   }

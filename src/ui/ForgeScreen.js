@@ -6,7 +6,6 @@ import { LOADOUT_SLOTS } from '../logic/items/Loadout.js';
 import {
   findItem, equipItem, unequipItem, storeItem, takeItem, salvagePreview, salvageItems, enhancePreview, enhanceItem,
   compareSlots, salvageSelectAll, gradeUpPreview, gradeUpItem, stashPrice, buyStashSlot,
-  canLegacyEngrave, legacyEngraveCost, legacyEngraveItem,
 } from '../logic/items/Forge.js';
 import { sortItems, applyAutoEquip, snapshotGear, restoreGear, setPieceOwners, equipSet } from '../logic/items/gear.js';
 import { captureScroll, restoreScroll } from './scrollKeep.js';
@@ -22,7 +21,7 @@ const slotLabel = (s) => t(`slot.${s}`);
 const SLOT_ICON = { weapon: 'sword', helm: 'helm', armor: 'armor', gloves: 'shield', boots: 'boots', amulet: 'amulet', ring1: 'ring', ring2: 'ring' };
 const TIER = ['일반', '상급', '최상급']; // powder tiers (shown through tr)
 const tierLabel = (q) => tr(TIER[q]);
-const TABS = [['equip', 'fg.tabEquip'], ['salvage', 'fg.tabSalvage'], ['enhance', 'fg.tabEnhance'], ['sets', 'fg.tabSets']]; // [강화/각인] holds both engravings
+const TABS = [['equip', 'fg.tabEquip'], ['salvage', 'fg.tabSalvage'], ['enhance', 'fg.tabEnhance'], ['sets', 'fg.tabSets']]; // [강화] holds strengthening, the grade-up and the set engraving
 const pct = (p) => `${Math.round(p * 100)}%`;
 const SCROLLERS = ['.fg-scroll', '.fg-gear', '.fg-sdet'];
 // the full stats sheet ([상세]): attack first, then these
@@ -343,7 +342,7 @@ export class ForgeScreen {
   salvageView() {
     const c = this.ctx, pre = salvagePreview(c, [...this.checked]);
     const f = this.sel != null && this.checked.has(this.sel) ? findItem(c, this.sel) : null;
-    const ask = `${picked(c, this.checked, (it) => it.token) ? t('fg.tokenWarn') : ''}${picked(c, this.checked, (it) => it.passOn && !it.token) ? t('fg.passWarn') : ''}${picked(c, this.checked, (it) => it.set) ? t('fg.setWarn') : ''}${t('fg.askSalvage')}`;
+    const ask = `${picked(c, this.checked, (it) => it.token) ? t('fg.tokenWarn') : ''}${picked(c, this.checked, (it) => it.set) ? t('fg.setWarn') : ''}${t('fg.askSalvage')}`;
     const gear = f ? `<div class="fg-h">${t('fg.selected', { n: pre.count })}</div><div class="fg-detail"><div class="fg-detail-main">${itemDetail(f.item, this.cfg, this.look)}</div></div>` : this.doll();
     const items = `${this.bagTabs([['pocket', t('fg.pocketN', { n: c.pocket.length })], ['stash', t('fg.stashN', { n: c.vault.stash.length })]])}
       <div class="fg-scroll">${this.grid(this.bagItems(), { check: true })}</div>
@@ -365,12 +364,11 @@ export class ForgeScreen {
     return `<button class="fg-btn promote fix" data-act="gradeUp" ${p.ok ? '' : 'disabled'}>${t('fg.btnPromote')}</button>`;
   }
 
-  // the left one of the pair: [전승 각인], or [세트 각인] on a legendary +10 of a set part
+  // the left one of the pair: [세트 각인], open on a legendary +10 of a set part
   engraveButton(it) {
     const c = this.ctx;
     if (it && canEngrave(this.cfg, it)) return `<button class="fg-btn red fix" data-act="engrave" ${c.vault.gold < engraveCost(c.econ, it) ? 'disabled' : ''}>${t('fg.btnSetEng')}</button>`;
-    if (!it || !canLegacyEngrave(it)) return `<button class="fg-btn fix" disabled>${t('fg.btnLegacy')}</button>`;
-    return `<button class="fg-btn fix" data-act="legacyEngrave" ${c.vault.gold < legacyEngraveCost(c.econ, it) ? 'disabled' : ''}>${t('fg.btnLegacy')}</button>`;
+    return `<button class="fg-btn fix" disabled>${t('fg.btnSetEng')}</button>`;
   }
 
   // one cost line of the panel: label, gold, and what is missing
@@ -379,14 +377,13 @@ export class ForgeScreen {
     return `<span class="fg-cost"><i>${label}</i><b>◆ ${cost == null ? '-' : cost}</b>${cost != null && gold < cost ? `<small class="down">${t('fg.needGold', { n: cost - gold })}</small>` : ''}</span>`;
   }
 
-  // the costs of what the two buttons would do (enhance or promote, legacy engraving)
+  // the cost of what the button would do (enhance or promote)
   costRow(it, pre, maxed) {
     const c = this.ctx, out = [];
     if (maxed) {
       const p = gradeUpPreview(c, it.id);
       if (p.to) out.push(this.costLine(t('fg.costPromote', { grade: tr(this.look.grades[p.to].label) }), p.cost));
     } else out.push(this.costLine(t('fg.costEnhance'), pre.gold || (pre.ok ? 0 : null)));
-    if (canLegacyEngrave(it)) out.push(this.costLine(t('fg.costLegacy'), legacyEngraveCost(c.econ, it)));
     return `<div class="fg-costs">${out.join('')}</div>`;
   }
 
@@ -445,7 +442,7 @@ export class ForgeScreen {
         <div class="fg-engbox"><div class="fg-engrow"><span>${t('fg.engChance')}</span><b>${pct(base)}</b></div>
           <div class="fg-engsub">${t('fg.engHammer', { lo: pct(engraveChance(ecfg, it, 0)), hi: pct(engraveChance(ecfg, it, 3)) })}</div>
           <div class="fg-engrow"><span>${t('fg.costSetEng')}</span><b class="gold">◆ ${cost}</b></div>${c.vault.gold < cost ? `<div class="fg-engsub down">${t('fg.needGold', { n: cost - c.vault.gold })}</div>` : ''}
-          <div class="fg-engsub">${t('fg.engRandom')}</div><div class="fg-engsub">${t('fg.engPass')}</div><div class="fg-warn">${t(it.token ? 'fg.engTokenSafe' : 'fg.engFail')}</div></div></div>`;
+          <div class="fg-engsub">${t('fg.engRandom')}</div><div class="fg-warn">${t(it.token ? 'fg.engTokenSafe' : 'fg.engFail')}</div></div></div>`;
     const btns = `<span class="fg-act-l"></span><span class="fg-act-r fg-pair">${this.engraveButton(it)}${this.gradeUpButton(it)}</span>`;
     return { gear, doll: false, items, btns, tint: (1 - base) * this.game.config.look.engrave.redTint }; // the likelier the break, the redder the forge
   }
@@ -529,7 +526,6 @@ export class ForgeScreen {
     if (!b || b.disabled) return;
     const a = b.dataset.act, v = b.dataset.v, c = this.ctx;
     if (a === 'tab') { this.tab = v; this.sel = null; this.checked.clear(); this.confirm = false; if (v === 'enhance') this.bag = 'worn'; else if (this.bag === 'worn') this.bag = 'pocket'; this.render(); }
-    else if (a === 'legacyEngrave') { const r = legacyEngraveItem(c, this.sel); if (r.ok) { this.changed('legacyEngrave'); this.flash(t('fg.lgDone'), true); } }
     else if (a === 'engrave') { if (findItem(c, this.sel)) { this.engAsk = true; this.render(); } } // always asked first (the first try says it becomes a set piece)
     else if (a === 'forgeRing') { if (forgeRing(c, v)) { this.sel = null; this.game.events.emit('setRing', { set: v }); this.changed('ring'); } }
     else if (a === 'engAskYes') { this.engAsk = false; this.render(); this.startEngrave(); }

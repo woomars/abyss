@@ -82,43 +82,37 @@
       ]
     }
   },
-  "_grades": "등급별 추가 능력 수, 배율, 분해 가루, 죽을 때 대를 이을 확률. set(세트)은 전설 위 등급: 전설 +10에 세트 각인이 성공하면 되고(engraveOnly: 금화 승급으로는 못 감), 될 때 추가 능력이 붙고 배율이 오른다. 대를 이을 확률은 setSurvive",
+  "_grades": "등급별 추가 능력 수, 배율, 분해 가루. set(세트)은 전설 위 등급: 전설 +10에 세트 각인이 성공하면 되고(engraveOnly: 금화 승급으로는 못 감), 될 때 추가 능력이 붙고 배율이 오른다",
   "grades": {
     "common": {
       "affixes": 0,
       "mult": 1,
-      "powder": 1,
-      "survive": 0
+      "powder": 1
     },
     "uncommon": {
       "affixes": 1,
       "mult": 1.15,
-      "powder": 2,
-      "survive": 0
+      "powder": 2
     },
     "rare": {
       "affixes": 2,
       "mult": 1.3,
-      "powder": 4,
-      "survive": 0.1
+      "powder": 4
     },
     "epic": {
       "affixes": 3,
       "mult": 1.5,
-      "powder": 8,
-      "survive": 0.25
+      "powder": 8
     },
     "legendary": {
       "affixes": 3,
       "mult": 1.75,
-      "powder": 16,
-      "survive": 0.8
+      "powder": 16
     },
     "set": {
       "affixes": 4,
       "mult": 2,
       "powder": 32,
-      "survive": 1,
       "engraveOnly": true
     }
   },
@@ -131,19 +125,16 @@
     "legendary",
     "set"
   ],
-  "_qualities": "품질(순서대로 보통·상급·최상급) 배율과 대를 이을 확률에 더하는 몫",
+  "_qualities": "품질(순서대로 보통·상급·최상급) 배율",
   "qualities": [
     {
-      "mult": 1,
-      "survive": 0
+      "mult": 1
     },
     {
-      "mult": 1.25,
-      "survive": 0.05
+      "mult": 1.25
     },
     {
-      "mult": 1.5,
-      "survive": 0.1
+      "mult": 1.5
     }
   ],
   "_base": "부위별 첫 기본 능력치 (등급·레벨·품질·강화 배율을 받는다). 지금 json 값이 가진 장비 모두에 바로 적용된다. 반지는 없음(무작위 하나)",
@@ -540,14 +531,12 @@
   },
   "_inheritNote": "흡혈의 힘이 대를 잇지 못했을 때 문구",
   "inheritNote": "흡혈의 힘은 대를 잇지 못했다",
-  "_legacyToken": "유산의 증표: 몇 층마다, 이름, 설명",
+  "_legacyToken": "전승 낙인: 몇 층마다(100층 시조를 쓰러뜨리면), 이름, 설명. 낙인 찍힌 장비와 시조의 선물만 1층부터 다시 시작할 때 물려받는다",
   "legacyToken": {
     "every": 100,
-    "label": "유산의 증표",
-    "text": "유산의 증표 — 분해하지 않는 한 영원히 대를 잇는다"
+    "label": "전승 낙인",
+    "text": "전승 낙인 — 1층부터 다시 시작해도 물려받는다"
   },
-  "_setSurvive": "세트 장비가 죽을 때 대를 이을 확률",
-  "setSurvive": 1.0,
   "_shapes": "부위별 그림 모양 코드: 기본 이름(접두어 뺀 이름) -> 모양, 맞는 이름이 없으면(전설·세트) default. 장비를 만들 때 item.shape 로 정해진다",
   "shapes": {
     "weapon": { "default": "long", "names": { "장검": "long", "나무 칼": "long", "단검": "dagger", "대검": "great", "도끼": "axe" } },

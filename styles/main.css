@@ -700,6 +700,7 @@ html:lang(ja), html:lang(ja) body { font-family: system-ui, -apple-system, "Hira
 .lang-flags .lang-flag svg { display: block; width: 22px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18); }
 .lang-flags .lang-flag[aria-pressed="true"] { opacity: 1; border-color: #c9a86a; background: rgba(58, 47, 69, 0.6); }
 .tm-lang { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+.tm-report { position: absolute; left: calc(12px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); padding: 4px 8px; border-radius: 7px; border: 1px solid #4a3d5c; background: rgba(27, 21, 34, 0.7); color: #9d93ab; font: inherit; font-size: 10px; touch-action: manipulation; }
 .pm-lang { display: flex; justify-content: center; margin-top: 2px; }
 
 /* essences, trophies */

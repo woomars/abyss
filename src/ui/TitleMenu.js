@@ -3,6 +3,9 @@
 import { t, getLang, setLang, LANGS, LANG_NAMES, fullName, trPerson, nameList, formatDate, floorText } from '../i18n/index.js';
 import { LANG_FLAGS } from './langFlags.js';
 
+// iPhone (the hub's ios.js): a small 문제 신고 button on the start screen
+const ios = () => typeof window !== 'undefined' && !!(window.WoomarsIOS && window.WoomarsIOS.isIOS);
+
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -24,7 +27,7 @@ export function langSwitch(cls = '') {
 }
 
 export class TitleMenu {
-  constructor(root, { store, names, rng = Math.random, onContinue, onHall = () => {}, onNew, onGuide = () => {}, onStory = () => {}, onQuit = () => {}, onLayout = () => {}, onEnding = () => {}, hasEnding = () => false }) {
+  constructor(root, { store, backup = null, names, rng = Math.random, onContinue, onHall = () => {}, onNew, onGuide = () => {}, onStory = () => {}, onQuit = () => {}, onLayout = () => {}, onEnding = () => {}, hasEnding = () => false }) {
     this.onEnding = onEnding; // the ending, again (its icon shows once it has been seen on this device)
     this.hasEnding = hasEnding;
     this.onLayout = onLayout;
@@ -33,6 +36,7 @@ export class TitleMenu {
     this.onStory = onStory;
     this.onHall = onHall;
     this.store = store;
+    this.backup = backup; // { out(): text, in(text): keys written } (platform/backup.js through main.js)
     this.names = names;
     this.rng = rng;
     this.onContinue = onContinue;
@@ -86,7 +90,8 @@ export class TitleMenu {
         <button class="tm-icon" data-act="layout" aria-label="${t('title.layout')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="16" r="4"/><circle cx="17" cy="9" r="3"/><path d="M12 3v4M10 5h4M20 16l-3 3M17 16l3 3"/></svg><span>${t('title.layout')}</span></button>
         <button class="tm-icon" data-act="quit" aria-label="${t('title.quit')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg><span>${t('title.quit')}</span></button>
       </div>
-      ${flagSwitch()}`;
+      ${flagSwitch()}
+      ${ios() ? `<button class="tm-report" data-act="report">${window.WoomarsIOS.reportLabel()}</button>` : ''}`;
   }
 
   showSlots(mode) {
@@ -108,8 +113,33 @@ export class TitleMenu {
       <div class="tm-panel">
         <h2>${mode === 'continue' ? t('title.continue') : t('title.pickSlot')}</h2>
         <div class="tm-slots">${rows}</div>
-        <div class="tm-row"><button class="tm-btn small" data-act="back">${t('back')}</button></div>
+        <div class="tm-row"><button class="tm-btn small" data-act="back">${t('back')}</button>${this.backup ? `<button class="tm-btn small" data-act="backupOut">${t('title.backupOut')}</button><button class="tm-btn small" data-act="backupIn">${t('title.backupIn')}</button>` : ''}</div>
       </div>`;
+  }
+
+  // the save backup: every slot and setting into a file, or back from one (then the page starts again)
+  backupOut() {
+    const url = URL.createObjectURL(new Blob([this.backup.out()], { type: 'application/json' }));
+    const a = document.createElement('a'), d = new Date();
+    a.href = url;
+    a.download = `abyss-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  backupIn() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.addEventListener('change', async () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const text = await f.text();
+      if (!window.confirm(t('title.backupAsk'))) return;
+      if (this.backup.in(text)) location.reload();
+      else window.alert(t('title.backupBad'));
+    });
+    input.click();
   }
 
   // 이어하기 -> a family: go down into the dungeon, or visit the hall of ancestors
@@ -170,6 +200,9 @@ export class TitleMenu {
     if (a === 'guide') { this.onGuide(); return; }
     if (a === 'story') { this.onStory(); return; }
     if (a === 'ending') { this.onEnding(); return; }
+    if (a === 'report') { window.WoomarsIOS.report(); return; }
+    if (a === 'backupOut') { this.backupOut(); return; }
+    if (a === 'backupIn') { this.backupIn(); return; }
     if (a === 'continue') this.showSlots('continue');
     else if (a === 'new') this.showSlots('new');
     else if (a === 'back') this.showMain();

@@ -32,6 +32,7 @@ import { FinalAsk, founderTitle } from '../ui/FinalAsk.js';
 import { VaultStore } from '../platform/VaultStore.js';
 import { Vault } from '../logic/items/Vault.js';
 import { chooseRotation, stageSize, stageTransform, toStage } from '../platform/orientation.js';
+import { exportBackup, importBackup } from '../platform/backup.js';
 import { initLang, onLangChange, applyI18n, registerNames, t, tr, trItemName, relicDesc, floorText } from '../i18n/index.js';
 
 // the language is decided before anything is drawn (?lang= -> saved -> browser)
@@ -247,6 +248,7 @@ async function boot() {
   const guide = new ControlsGuide(ui);
   const title = new TitleMenu(ui, {
     store, names: config.names,
+    backup: safeStorage() && { out: () => exportBackup(safeStorage()), in: (text) => importBackup(safeStorage(), text) },
     onGuide: () => guide.show(),
     onQuit: () => quitGame(),
     // drag the special-attack buttons where the player likes them (title screen only); saved with the settings
@@ -373,7 +375,8 @@ async function boot() {
   const onGesture = (e) => {
     audio.unlock();
     music.unlock();
-    if (e.pointerType === 'touch' && !document.fullscreenElement) enterFullscreenLandscape().then(layout);
+    // iPhone Safari has neither fullscreen nor an orientation lock (the home-screen app is already fullscreen)
+    if (e.pointerType === 'touch' && !document.fullscreenElement && !(window.WoomarsIOS && window.WoomarsIOS.isIOS)) enterFullscreenLandscape().then(layout);
   };
   document.addEventListener('pointerup', onGesture, true);
   document.addEventListener('pointerdown', () => audio.unlock(), true);

@@ -20,7 +20,7 @@ import { createRng } from '../../core/rng.js';
 import { resolveDeath, applyToken } from '../items/Forge.js';
 import { cycleKeepers, founderGift } from '../items/secrets.js';
 import { skillUps, owedPicks, rollSkillCards } from '../combat/SkillGrowth.js';
-import { installMedals, emptyRunStats, backfillMedals, noteEssence, checkTrophies, bossRoster } from '../progress/Medals.js';
+import { installMedals, emptyRunStats, backfillMedals, noteEssence, checkTrophies, bossRoster, gearLook } from '../progress/Medals.js';
 import { addXp, xpForKill, levelStats } from './Progress.js';
 import { succeed, randomGiven } from './Family.js';
 import { newCycle } from './Cycle.js';
@@ -272,14 +272,20 @@ export class Game {
     this.die();
   }
 
-  // the founder falls (11.2): he kneels, his last words pass over his head one by one (the clue changes with
-  // how many times he has fallen), he fades into light, and his gift drops — then the legacy token
+  // the founder falls (11.2): the hero and he walk to the middle of the screen (hero left, founder right), he
+  // kneels, his last words pass over his head one by one (the clue changes with how many times he has
+  // fallen), he fades into light, and his gift drops — then the legacy token
   founderFalls(boss) {
     const words = this.config.tuning.story.founderWords, n = (this.vault.chronicles || []).length;
     this.combat.cancel();
     boss.alive = false; // only the kneeling founder of the scene is drawn
     if (this.vault.state === 'run' && this.vault.run) { this.vault.run.fell = true; this.saveVault(); } // closed during the scene: the win is kept
-    this.founderDeath = { boss, pos: { x: boss.pos.x, y: boss.pos.y }, lines: words[Math.min(n, words.length - 1)], t: 0, line: -1, phase: 'kneel' };
+    const c = this.config.tuning.founder.death, mid = this.camera ? this.camera.pos : boss.pos, half = (boss.radius + this.player.radius + c.gap) / 2;
+    const spot = (dx, r) => this.arena.resolveCircle({ x: mid.x + dx, y: mid.y }, r).pos;
+    this.founderDeath = {
+      boss, pos: { x: boss.pos.x, y: boss.pos.y }, prev: { x: boss.pos.x, y: boss.pos.y }, lines: words[Math.min(n, words.length - 1)], t: 0, line: -1, phase: 'gather',
+      from: { hero: { ...this.player.pos }, boss: { ...boss.pos } }, to: { hero: spot(-half, this.player.radius), boss: spot(half, boss.radius) },
+    };
     this.events.emit('founderDeath', { pos: { ...this.founderDeath.pos }, lines: this.founderDeath.lines });
   }
 
@@ -287,14 +293,22 @@ export class Game {
   founderSkip() {
     const d = this.founderDeath, c = this.config.tuning.founder.death;
     if (!d || !c.skippable) return;
-    if (d.phase === 'kneel') { d.phase = 'words'; d.line = 0; d.t = 0; }
+    if (d.phase === 'gather') { d.t = c.gather; this.stepFounderDeath(0); } // they are there at once
+    else if (d.phase === 'kneel') { d.phase = 'words'; d.line = 0; d.t = 0; }
     else if (d.phase === 'words') { d.line += 1; d.t = 0; if (d.line >= d.lines.length) { d.phase = 'fade'; d.t = 0; } }
   }
 
   stepFounderDeath(dt) {
     const d = this.founderDeath, c = this.config.tuning.founder.death;
     d.t += dt;
-    if (d.phase === 'kneel' && d.t >= c.kneel) { d.phase = 'words'; d.line = 0; d.t = 0; }
+    if (d.phase === 'gather') { // both walk to the middle, then face each other
+      const k = Math.min(1, d.t / c.gather), s = k * k * (3 - 2 * k), p = this.player, lerp = (a, b) => ({ x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s });
+      p.savePrev(); d.prev = { ...d.pos };
+      p.pos = lerp(d.from.hero, d.to.hero); d.pos = lerp(d.from.boss, d.to.boss);
+      const mx = p.pos.x - p.prevPos.x, my = p.pos.y - p.prevPos.y;
+      p.visualAngle = k < 1 && Math.hypot(mx, my) > 0.01 ? Math.atan2(my, mx) : Math.atan2(d.pos.y - p.pos.y, d.pos.x - p.pos.x);
+      if (k >= 1) { p.savePrev(); d.prev = { ...d.pos }; d.phase = 'kneel'; d.t = 0; }
+    } else if (d.phase === 'kneel' && d.t >= c.kneel) { d.phase = 'words'; d.line = 0; d.t = 0; }
     else if (d.phase === 'words' && d.t >= c.lineTime + c.lineGap) { d.line += 1; d.t = 0; if (d.line >= d.lines.length) { d.phase = 'fade'; d.t = 0; } }
     else if (d.phase === 'fade' && d.t >= c.fade) {
       this.founderDeath = null;
@@ -634,6 +648,7 @@ export class Game {
       floor: floor || this.vault.lastFloor || 1, kills: this.stats.kills, bestCombo: this.stats.bestCombo,
       medals: (this.stats.medals || []).slice(), bosses: JSON.parse(JSON.stringify(this.stats.bosses || {})),
       killer: this.stats.killer || null, at: Date.now(), essences: JSON.parse(JSON.stringify(this.stats.essences || {})),
+      gear: gearLook(this.loadout.slots), // what he wore when he fell (the hall's strip)
     };
     const { survived, lost } = resolveDeath(this.forgeCtx(), this.rng, record);
     record.survived = survived.map((i) => i.name);

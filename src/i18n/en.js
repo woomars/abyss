@@ -423,7 +423,6 @@ export default {
   'boss.immuneMinions': "Invulnerable — defeat every minion",
   'boss.immuneSigils': "Invulnerable — break every sigil",
   'boss.immuneClones': "Invulnerable — find and strike the real clone",
-  'boss.backWeak': "Its front is shielded — strike its back",
   'boss.guard': "Shield — keep striking to break it",
   'boss.exposed': "Opening! Strike now",
   'fx.immune': "IMMUNE",

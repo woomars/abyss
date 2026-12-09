@@ -4,6 +4,15 @@
 
 export const who = (l) => ({ given: l.given, family: l.family, generation: l.generation });
 
+// what the hero wore, only what shows on him (the hall's strip dresses him so): slot -> { grade, shape, set }
+export function gearLook(slots) {
+  const out = {};
+  for (const [s, it] of Object.entries(slots || {})) if (it && typeof it === 'object') out[s] = { grade: it.grade, ...(it.shape ? { shape: it.shape } : {}), ...(it.set ? { set: it.set } : {}) };
+  return out;
+}
+// who won it and what he wore then
+const stamp = (vault) => ({ ...who(vault.lineage), gear: gearLook(vault.equipped) });
+
 export const emptyRunStats = () => ({ kills: 0, bestCombo: 0, medals: [], bosses: {}, killer: null, essences: {} });
 
 // a boss is known by its type id
@@ -28,7 +37,7 @@ export function earnMedal(vault, stats, medal, floor, now = Date.now()) {
   stats.medals.push(medal.id);
   const rec = vault.medals[medal.id] || (vault.medals[medal.id] = { count: 0, first: null });
   const first = !rec.first;
-  if (first) rec.first = { ...who(vault.lineage), floor, at: now };
+  if (first) rec.first = { ...stamp(vault), floor, at: now };
   rec.count += 1;
   return { medal, first };
 }
@@ -41,7 +50,7 @@ export function recordBoss(vault, stats, boss, floor, now = Date.now()) {
   const b = vault.bestiary[boss.key] || (vault.bestiary[boss.key] = { name: boss.name, title: boss.title, kills: 0, deepest: 0, first: null });
   b.kills += 1;
   b.deepest = Math.max(b.deepest, floor);
-  if (!b.first) b.first = { ...who(vault.lineage), floor, at: now };
+  if (!b.first) b.first = { ...stamp(vault), floor, at: now };
 }
 
 export const bossCount = (stats) => Object.values(stats.bosses || {}).reduce((n, b) => n + b.count, 0);
@@ -83,7 +92,7 @@ export function checkTrophies(vault, cfg, ctx = {}, floor = 0, now = Date.now())
   for (const tr of (cfg && cfg.trophies) || []) {
     if (vault.trophies[tr.id]) continue;
     if (trophyValue(tr.kind, vault, ctx) < tr.value) continue;
-    vault.trophies[tr.id] = { ...who(vault.lineage), floor, at: now };
+    vault.trophies[tr.id] = { ...stamp(vault), floor, at: now };
     out.push(tr);
   }
   return out;
@@ -105,9 +114,11 @@ function maxEnhance(game) {
 
 export function installMedals(game) {
   const ev = game.events;
+  const wearing = () => { if (game.loadout) game.vault.equipped = game.loadout.toJSON(); }; // the records note the gear worn right now
   const trophies = (live = true) => {
     const cfg = game.config.medals;
     if (!cfg || game.mode !== 'dungeon') return;
+    wearing();
     const roster = bossRoster(game.config.dungeon, game.config.enemies);
     const got = checkTrophies(game.vault, cfg, { stats: live ? game.stats : null, roster }, game.dungeon.floor || 0);
     for (const tr of got) ev.emit('trophy', { trophy: tr });
@@ -121,6 +132,7 @@ export function installMedals(game) {
     if (game.mode !== 'dungeon') return;
     const cfg = game.config.medals;
     if (!cfg) return;
+    wearing();
     let got = false;
     for (const m of cfg.list) {
       if (m.kind !== kind || !(value >= m.value)) continue;
@@ -135,6 +147,7 @@ export function installMedals(game) {
     if (game.mode !== 'dungeon') return;
     const en = e.enemy;
     if (en && en.isBoss && en.bossInfo) {
+      wearing();
       recordBoss(game.vault, game.stats, en.bossInfo, game.dungeon.floor || 0);
       earn('bosses', bossCount(game.stats));
       if (clean) earn('flawless', 1);

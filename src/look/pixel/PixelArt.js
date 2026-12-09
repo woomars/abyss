@@ -1,5 +1,5 @@
 // Pixel-art sheets (assets/images/px, copied by tools/art/sync_px.py from asset_dev dot_gen).
-// They load in the background; until a sheet is in, or when there is none, the Canvas shapes are drawn as before.
+// They load in the background; a character is drawn once its sheet is in (no stand-in shapes).
 export const WORLD = 3; // world units per game pixel (a res-2 sheet pixel is 1.5)
 
 export class PixelArt {

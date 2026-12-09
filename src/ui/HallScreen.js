@@ -7,12 +7,15 @@ import { formatValue } from '../logic/progress/Relics.js';
 import { t, tr, trItemName, trPerson, fullName, formatDate, floorText } from '../i18n/index.js';
 import { buildTimeline } from './chronicle.js';
 import { ChronicleStrip } from './ChronicleStrip.js';
+import { pixSvg } from '../look/pixel/pixelSvg.js';
+
+const GRAVE_ICON = pixSvg(['..aaaaa..', '.abbbbba.', 'abbbcbbba', 'abbcccbba', 'abbbcbbba', 'abbbcbbba', 'abbbbbbba', 'abbbbbbba', 'aaaaaaaaa'], { a: '#2a2433', b: '#8a8296', c: '#2a2433' }, 2);
+const NOW_ICON = pixSvg(['aa.....', '.aaa...', '..aaaa.', '...aaaa', '..aaaa.', '.aaa...', 'aa.....'], { a: '#9fe0c8' }, 2);
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nameOf = (p) => `${t('gen', { n: p.generation })} ${esc(fullName(p.family, p.given))}`;
 const genName = (p) => t('hall.genName', { gen: t('gen', { n: p.generation }), given: esc(trPerson(p.given, 'given')) });
 const day = (ms) => formatDate(ms, false);
-const TYPE_ICON = { warrior: 'sword', mage: 'flame', ranged: 'eye', summoner: 'fang', assassin: 'eye', golem: 'shield' };
 
 // "칼날의 정수 ×2 (공격력 +30%)" for an essence record { count, total }
 export function essenceLine(relicsCfg, id, e, withStat = true) {
@@ -108,7 +111,7 @@ export class HallScreen {
       </div>`;
     if (this.strip) this.strip.stop();
     const tlist = this.el.querySelector('.hl-tlist'), canvas = this.el.querySelector('.hl-strip');
-    this.strip = tlist && canvas && events.length ? new ChronicleStrip(canvas, tlist, events, this.config, (e) => this.label(e)) : null;
+    this.strip = tlist && canvas && events.length ? new ChronicleStrip(canvas, tlist, events, this.config, (e) => this.label(e), { worn: this.vault.equipped }) : null;
     if (place && this.strip) { tlist.scrollTop = place.top; this.strip.wrote = tlist.scrollTop; Object.assign(this.strip, { cursor: place.cursor, target: place.target }); }
   }
 
@@ -125,11 +128,11 @@ export class HallScreen {
     const who = genName(e.who), where = e.floor ? floorText(e.floor) : '', when = e.at ? day(e.at) : '';
     const sub = [who, where, when].filter(Boolean).join(' · ');
     let icon, title;
-    if (e.kind === 'death') { icon = '<span class="hl-grave">✝</span>'; title = t('hall.fell', { floor: floorText(e.floor), killer: e.killer ? esc(tr(e.killer)) : '' }); }
-    else if (e.kind === 'now') { icon = '<span class="hl-grave live">➤</span>'; title = t('hall.evNow'); }
+    if (e.kind === 'death') { icon = `<span class="hl-grave">${GRAVE_ICON}</span>`; title = t('hall.fell', { floor: floorText(e.floor), killer: e.killer ? esc(tr(e.killer)) : '' }); }
+    else if (e.kind === 'now') { icon = `<span class="hl-grave live">${NOW_ICON}</span>`; title = t('hall.evNow'); }
     else if (e.kind === 'medal') { icon = this.medalBadge(e.medal, true, 26); title = `<span style="color:${this.config.look.medals.tiers[e.medal.tier].color}">${esc(tr(e.medal.name))}</span>`; }
     else if (e.kind === 'trophy') { const c = this.config.look.medals.tiers[e.trophy.tier].color; icon = `<span class="hl-cup" style="--mc:${c}">${relicIcon('trophy', 18)}</span>`; title = `<span style="color:${c}">${esc(tr(e.trophy.name))}</span>`; }
-    else if (e.kind === 'boss') { icon = `<span class="hl-bicon sm">${relicIcon(TYPE_ICON[e.boss.type] || 'fang', 20)}</span>`; title = `${t('hall.evBoss', { name: esc(tr(e.boss.name)) })} <small>${t(`btype.${e.boss.type}`)}</small>`; }
+    else if (e.kind === 'boss') { icon = `<canvas class="hl-bpx" data-k="${esc(e.key)}"></canvas>`; /* its own sheet, painted by the strip */ title = `${t('hall.evBoss', { name: esc(tr(e.boss.name)) })} <small>${t(`btype.${e.boss.type}`)}</small>`; }
     else if (e.kind === 'essence') { const d = this.config.relics.list[e.key] || {}; icon = `<span class="hl-eicon">${relicIcon(d.icon || 'flame', 20)}</span>`; title = t('hall.evEssence', { name: esc(tr(d.name || e.key)), n: e.count }); }
     else { icon = `<span class="hl-cup" style="--mc:#c9a86a">${relicIcon('trophy', 18)}</span>`; title = t('hall.chronicleHead', { n: e.chronicle.cycle, family: esc(trPerson(e.chronicle.family, 'family')) }); }
     const canOpen = (e.person && (e.kind === 'death' || e.kind === 'now')) || e.kind === 'chronicle';

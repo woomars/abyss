@@ -1,11 +1,12 @@
 // Shared boss machinery for the four boss brains (warrior, mage, ranged, summoner):
 // chase/keep distance -> pick a pattern -> windup (the telegraph is on the floor) -> fire -> recover.
 // The time between patterns and each telegraph's length come from the boss rhythm (more beats mixed
-// at higher boss levels). Under enrageAt hp the boss moves faster and telegraphs/rests shorter.
+// at higher boss levels). Under enrageAt hp the boss moves faster, telegraphs/rests/recovers shorter,
+// strings patterns together (enrage.combo more right after one) and adds its rage patterns (enraged: true).
 // Brains supply `move(e, game, toPlayer)`; everything else lives here. Returns movement vectors.
 import { rhythmFor, teleTime } from '../../combat/Rhythm.js';
 
-const CALM = { speed: 1, windup: 1, cooldown: 1 };
+const CALM = { speed: 1, windup: 1, cooldown: 1, recover: 1, combo: 0 };
 const TAU = Math.PI * 2;
 const rand = (a, b, rng) => a + rng() * (b - a);
 
@@ -362,7 +363,7 @@ export const bossCore = {
       bt: b ? b.every : Infinity, bw: 0, bi: 0,
       rhythm: rhythmFor(e.root, 'boss', Math.min(4, lv)), tele: Math.max(bc.teleMin, 1 - bc.teleStep * (lv - 1)), extra: Math.floor((lv - 1) / 2),
       k: Math.min(1, bc.aggressionBase + bc.aggressionStep * (lv - 1)), // how much of the full aggression this level shows (1 from level 3)
-      wait: 0, shield: 0, buffs: [], strafe: e.id % 2 ? 1 : -1,
+      wait: 0, shield: 0, buffs: [], strafe: e.id % 2 ? 1 : -1, combo: 0,
     };
   },
 
@@ -427,6 +428,7 @@ export const bossCore = {
     const names = (e.patterns || Object.keys(t.patterns)).filter((name) => {
       const p = t.patterns[name];
       if (!p || !EXEC[p.kind]) return false;
+      if (p.enraged && !e.ai.enraged) return false; // rage patterns wait for the rage
       if (exposed && (p.kind === 'summon' || p.kind === 'bombers')) return false; // the opening stays open
       if (p.kind === 'summon') return n < p.maxMinions + Math.floor((z ? z.capPerFloor : 0) * (floor - 1));
       if (p.kind === 'empower' || p.kind === 'shield') return n > 0 && !(p.kind === 'shield' && e.ai.shield > 0);
@@ -529,7 +531,6 @@ export const bossCore = {
 
   raiseGuard(e, game) {
     const t = e.tcfg, s = e.ai, q = this.questOf(e);
-    if (q === 'backWeak') return; // a golem is never untouchable: its front is guarded instead
     s.qphase = 'guarded';
     if (q === 'minions') {
       const p = Object.values(t.patterns).find((x) => x.kind === 'summon');
@@ -564,7 +565,7 @@ export const bossCore = {
 
   quest(e, dt, game) {
     const t = e.tcfg, s = e.ai, q = this.questOf(e);
-    if (!q || q === 'backWeak') { e.immune = false; return; }
+    if (!q) { e.immune = false; return; }
     if (s.qphase === 'guarded') {
       const done = q === 'minions' ? this.minions(e, game) === 0 : q === 'sigils' ? this.sigils(e, game).length === 0
         : q === 'clones' ? !!e.struck : !(e.guard > 0); // clones: the boss itself was struck among them
@@ -592,6 +593,7 @@ export const bossCore = {
     const t = e.tcfg, s = e.ai;
     if (!s.enraged && e.hp <= e.maxHp * t.enrageAt) {
       s.enraged = true;
+      s.extra += (t.enrage && t.enrage.extra) || 0; // more bolts, fields, lanes in every pattern
       game.events.emit('bossEnrage', { enemy: e, pos: { x: e.pos.x, y: e.pos.y } });
     }
     if (s.shield > 0) s.shield -= dt;
@@ -625,7 +627,7 @@ export const bossCore = {
       if (mv) return mv;
       s.task = null;
       s.state = 'recover';
-      s.t = t.patterns[s.pattern].recover;
+      s.t = t.patterns[s.pattern].recover * (this.mods(e).recover || 1);
       return { x: 0, y: 0 };
     }
     s.t -= dt;
@@ -634,12 +636,16 @@ export const bossCore = {
         const p = t.patterns[s.pattern], ex = EXEC[p.kind];
         const task = ex.fire ? ex.fire(e, game, p, s.dir) : null;
         if (task) { s.state = 'act'; s.task = task; }
-        else { s.state = 'recover'; s.t = p.recover; }
+        else { s.state = 'recover'; s.t = p.recover * (this.mods(e).recover || 1); }
       }
       return { x: 0, y: 0 };
     }
     if (s.state === 'recover') {
-      if (s.t <= 0) { s.state = 'chase'; s.t = s.wait; }
+      if (s.t <= 0) { // enraged: the next pattern follows at once, combo times, before the beat's rest
+        const chain = s.combo < (this.mods(e).combo || 0);
+        s.combo = chain ? s.combo + 1 : 0;
+        s.state = 'chase'; s.t = chain ? 0 : s.wait;
+      }
       return { x: 0, y: 0 };
     }
     // chase / keep distance until the next beat

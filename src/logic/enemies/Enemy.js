@@ -120,10 +120,6 @@ export class Enemy {
       this.guard -= soak; damage -= soak;
       if (damage <= 0) this.lastBlocked = 'guard';
     }
-    if (this.front && damage > 0) { // a golem's guarded front: a blow from there does little (quest backWeak)
-      const a = Math.atan2(-knockDir.y, -knockDir.x) - this.ai.face;
-      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) <= (this.front.arc * Math.PI) / 360) { damage *= this.front.mul; this.lastBlocked = 'guard'; }
-    }
     if (this.shieldOn) damage *= this.tcfg.shieldMul != null ? this.tcfg.shieldMul : 0.4; // a summoner shielded by its minions
     if (!this.targetable) return { killed: false, untargetable: true }; // (hidden or dying: no flash, no nudge either)
     if (this.tcfg.shieldArc && passDir && this.stunTime <= 0 && this.ai && this.ai.face != null) { // a shieldbearer's front

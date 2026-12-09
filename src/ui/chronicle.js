@@ -1,6 +1,7 @@
 // The hall's timeline (Phase 6, 12): everything the family won, in time order — ancestors' deaths, medals,
 // trophies, bosses (the codex), essences handed down and past chronicles. Records from before times were
-// kept go by generation and floor. Pure: the hall screen lists these and the recollection strip walks them.
+// kept go by generation and floor. Each keeps the gear the hero wore then (gear; null in older records).
+// Pure: the hall screen lists these and the recollection strip walks them.
 import { bossRoster } from '../logic/progress/Medals.js';
 
 const ORDER = { medal: 0, boss: 1, trophy: 2, essence: 3, death: 4, chronicle: 5 }; // same moment: what he won, then his death
@@ -24,20 +25,20 @@ export function buildTimeline(vault, config, tab = 'all') {
   const out = [], v = vault, fam = v.lineage.family;
   for (const h of v.lineage.history || []) {
     const p = { ...who(h), family: h.family || fam };
-    out.push({ kind: 'death', at: h.at, who: p, floor: h.floor, killer: h.killer || null, person: h });
+    out.push({ kind: 'death', at: h.at, who: p, floor: h.floor, killer: h.killer || null, person: h, gear: h.gear || null });
     for (const [id, e] of Object.entries(h.essences || {})) if (!e.life) out.push({ kind: 'essence', at: h.at, who: p, floor: h.floor, key: id, count: e.count });
   }
   for (const m of config.medals.list) {
     const r = v.medals[m.id];
-    if (r && r.first) out.push({ kind: 'medal', at: r.first.at, who: { ...who(r.first), family: r.first.family || fam }, floor: r.first.floor, key: m.id, medal: m });
+    if (r && r.first) out.push({ kind: 'medal', at: r.first.at, who: { ...who(r.first), family: r.first.family || fam }, floor: r.first.floor, key: m.id, medal: m, gear: r.first.gear || null });
   }
   for (const x of config.medals.trophies || []) {
     const r = v.trophies[x.id];
-    if (r) out.push({ kind: 'trophy', at: r.at, who: { ...who(r), family: r.family || fam }, floor: r.floor, key: x.id, trophy: x });
+    if (r) out.push({ kind: 'trophy', at: r.at, who: { ...who(r), family: r.family || fam }, floor: r.floor, key: x.id, trophy: x, gear: r.gear || null });
   }
   for (const b of bossRoster(config.dungeon, config.enemies)) {
     const r = v.bestiary[b.key];
-    if (r && r.first) out.push({ kind: 'boss', at: r.first.at, who: { ...who(r.first), family: r.first.family || fam }, floor: r.first.floor, key: b.key, boss: b });
+    if (r && r.first) out.push({ kind: 'boss', at: r.first.at, who: { ...who(r.first), family: r.first.family || fam }, floor: r.first.floor, key: b.key, boss: b, gear: r.first.gear || null });
   }
   for (const c of v.chronicles || []) {
     out.push({ kind: 'chronicle', at: c.at, who: { given: c.last, generation: c.generations, family: c.family || fam }, floor: 100, chronicle: c });

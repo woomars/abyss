@@ -5,7 +5,7 @@ import { drawEnemies } from './drawEnemies.js';
 import { drawAfterimages, drawWinds, drawSlashes, drawRings, drawParticles, drawLinks, drawNumbers } from './drawFx.js';
 import { drawTelegraphs, drawHazards } from './drawHazards.js';
 import { drawScreen, drawOverheadHp } from './drawHud.js';
-import { drawSpin, jumpLift, drawRoll, drawGear, drawPointer, drawAim, drawProjectiles, drawHurtFlash, drawPlayer } from './drawPlayer.js';
+import { drawSpin, jumpLift, drawRoll, drawGear, drawPointer, drawAim, drawProjectiles, drawHurtFlash } from './drawPlayer.js';
 import { PixelArt } from '../pixel/PixelArt.js';
 import { drawHeroPx, drawFxSprites, heroSwingPx } from '../pixel/drawPixel.js';
 
@@ -96,7 +96,7 @@ export class Renderer {
     drawWinds(this, fx);
     drawRoll(this, game, alpha);
     const lift = jumpLift(this, game.skills);
-    if (!drawHeroPx(this, game, alpha, lift)) drawPlayer(this, game.player, alpha, lift);
+    drawHeroPx(this, game, alpha, lift);
   }
 
   drawWorldAbove(game, alpha) {

@@ -5,7 +5,6 @@
 // (chain dashes, 회전 베기, 점프, 질풍 베기) on the hero's own cooldowns, for the hero's own damage.
 import { bossCore, keepBand, appear } from './bossCore.js';
 import { assassinAI, hideAmongClones } from './assassin.js';
-import { golemFront, turnFace } from './golem.js';
 
 export function founderPhase(e) {
   const ph = e.tcfg.phases, f = e.hp / e.maxHp;
@@ -42,14 +41,12 @@ function enter(e, game, i) {
   s.quest = p.quest || null;
   s.exposedFor = p.exposed || 0;
   s.keep = p.keep || null;
-  // what the last phase left behind: its guard, sigils, clones, smoke and stone front go; minions stay and fight on
+  // what the last phase left behind: its guard, sigils, clones and smoke go; minions stay and fight on
   e.guard = 0;
   for (const m of game.enemies.all()) if (m.alive && !m.dying && (m.type === 'sigil' || m.type === 'clone')) { m.alive = false; m.hp = 0; }
   e.hidden = false;
   s.vanish = null;
   s.smoke = e.root.ai.founder.smokeStart;
-  e.front = null;
-  if (p.ai === 'golem') { s.face = Math.atan2(game.player.pos.y - e.pos.y, game.player.pos.x - e.pos.x); golemFront(e); }
   if (p.ai === 'mirror') {
     const m = e.tcfg.mirror;
     s.mirror = { reveal: m.reveal, act: null, atk: m.attackEvery, cd: { ...e.root.ai.founder.mirrorStartCooldown } };
@@ -170,7 +167,6 @@ export const founderAI = {
       if (e.ai.vanish.t <= 0) { appear(e, game, e.ai.vanish.to); e.ai.vanish = null; }
       return { x: 0, y: 0 };
     }
-    if (ph.ai === 'golem') turnFace(e, dt, game);
     return hideAmongClones(e, dt, game) || bossCore.update(e, dt, game, founderAI);
   },
   move(e, game, v, dt) {

@@ -40,7 +40,7 @@
     "_retryDelay": "패턴을 못 쓸 때 다시 시도까지(초)",
     "retryDelay": 0.3,
     "_enrageAt": "체력이 이 비율 아래면 분노",
-    "enrageAt": 0.25,
+    "enrageAt": 0.4,
     "_enrage": "분노 배율: speed 이동 속도, windup 경고 시간(작을수록 빠름), cooldown 쉬는 시간",
     "enrage": {
       "speed": 1.3,
@@ -107,14 +107,10 @@
     "_clones": "암살자 단계 분신 수(진짜는 하나)",
     "clones": {
       "count": 10
-    },
-    "_frontMul": "골렘 단계: 앞쪽(보는 방향 ± frontArc/2)에서 맞으면 피해 배율",
-    "frontMul": 0.1,
-    "_frontArc": "골렘 단계: 방어하는 앞쪽 각도(도)",
-    "frontArc": 160
+    }
   },
   "phases": {
-    "_설명": "체력에 따라 바뀌는 단계. from = 체력 비율이 이 값 이하가 되면 이 단계. ai = 싸우는 방식(warrior 전사, mage 마법사, summoner 소환사, ranged 원거리, mirror 거울 — 내 기술을 같은 피해로 따라 함). quest = 무적 조건(guard 방어 게이지, sigils 마법진, minions 졸개, null 없음). exposed = 퀘스트를 깬 뒤 빈틈(초). keep = 거리 유지 [가까이, 멀리]. patterns = 쓰는 패턴(아래 patterns 이름). 단계 순서: 전사 → 마법사 → 소환사 → 원거리 → 암살자 → 골렘 → 거울. 각 타입 단계는 체력의 약 11.5%, 거울은 약 30.8%(옛 길이 그대로). 암살자 퀘스트 clones = 분신 중 진짜를 맞히면 빈틈, 골렘 퀘스트 backWeak = 앞에서는 피해 감소·등이 약점(무적 아님) speedMul = 그 단계 이동 속도 배율(골렘 단계는 느리게)",
+    "_설명": "체력에 따라 바뀌는 단계. from = 체력 비율이 이 값 이하가 되면 이 단계. ai = 싸우는 방식(warrior 전사, mage 마법사, summoner 소환사, ranged 원거리, mirror 거울 — 내 기술을 같은 피해로 따라 함). quest = 무적 조건(guard 방어 게이지, sigils 마법진, minions 졸개, null 없음). exposed = 퀘스트를 깬 뒤 빈틈(초). keep = 거리 유지 [가까이, 멀리]. patterns = 쓰는 패턴(아래 patterns 이름). 단계 순서: 전사 → 마법사 → 소환사 → 원거리 → 암살자 → 골렘 → 거울. 각 타입 단계는 체력의 약 11.5%, 거울은 약 30.8%(옛 길이 그대로). 암살자 퀘스트 clones = 분신 중 진짜를 맞히면 빈틈 speedMul = 그 단계 이동 속도 배율(골렘 단계는 느리게)",
     "list": [
       {
         "from": 1,
@@ -197,7 +193,7 @@
       {
         "from": 0.4231,
         "ai": "golem",
-        "quest": "backWeak",
+        "quest": null,
         "exposed": 0,
         "patterns": [
           "g_crackSlam",
@@ -529,7 +525,11 @@
     "skipComplete": true
   },
   "death": {
-    "_설명": "Phase 6 (기획서 11.2): 시조만 있는 죽음 연출과 머리 위 말풍선 유언. 글은 story.json 의 founderWords",
+    "_설명": "Phase 6 (기획서 11.2): 시조의 죽음 연출과 머리 위 말풍선 유언. 이기면 화면 가운데로 용사(왼쪽)와 시조(오른쪽)가 걸어와 마주 선다. 글은 story.json 의 founderWords",
+    "_gather": "두 사람이 화면 가운데로 걸어오는 시간(초)",
+    "gather": 1.2,
+    "_gap": "마주 선 두 사람 몸 사이 거리(px)",
+    "gap": 40,
     "_kneel": "무릎 꿇는 시간(초)",
     "kneel": 1.2,
     "_lineTime": "말풍선 한 줄이 보이는 시간(초)",
@@ -538,8 +538,8 @@
     "lineGap": 0.3,
     "_fade": "빛으로 흩어지는 시간(초, 마지막 줄 뒤)",
     "fade": 1.5,
-    "_bubbleFont": "말풍선 글자 크기(px). 작게 두어 무시할 수 있게",
-    "bubbleFont": 11,
+    "_bubbleFont": "말풍선 글자 크기(px)",
+    "bubbleFont": 22,
     "_skippable": "화면을 누르면 다음 줄로 넘어간다",
     "skippable": true
   }

@@ -89,7 +89,6 @@ export function drawBossBar(rd, boss, trail = null, red = null, dy = 0) {
       ctx.fillStyle = '#d8c070'; ctx.fillRect(x, y + h + 2, w * (boss.guard / boss.guardMax), 5);
       ctx.fillStyle = '#e8d9a8'; ctx.fillText(t('boss.guard'), rd.cssW / 2, y + h + 9);
     } else if (boss.immune) { ctx.fillStyle = '#9fd8ff'; ctx.fillText(t(q === 'minions' ? 'boss.immuneMinions' : q === 'clones' ? 'boss.immuneClones' : 'boss.immuneSigils'), rd.cssW / 2, y + h + 4); }
-    else if (q === 'backWeak') { ctx.fillStyle = '#a8c8e8'; ctx.fillText(t('boss.backWeak'), rd.cssW / 2, y + h + 4); }
     ctx.textBaseline = 'bottom';
   }
   // enrage threshold tick
@@ -117,7 +116,6 @@ function bossBarPx(rd, boss, w, y, k, trail, enraged) {
     hudBar(ctx, L, B + u, pw, 1, u, barFill(boss.guard / boss.guardMax, pw), 0, { edge: '#6a6458', back: '#20242c', fill: '#d8c070', lit: '#d8c070', trail: '#d8c070' });
     ctx.fillStyle = '#e8d9a8'; ctx.fillText(t('boss.guard'), rd.cssW / 2, B + 4 * u + 3);
   } else if (boss.immune) { ctx.fillStyle = '#9fd8ff'; ctx.fillText(t(q === 'minions' ? 'boss.immuneMinions' : q === 'clones' ? 'boss.immuneClones' : 'boss.immuneSigils'), rd.cssW / 2, B + 4); }
-  else if (q === 'backWeak') { ctx.fillStyle = '#a8c8e8'; ctx.fillText(t('boss.backWeak'), rd.cssW / 2, B + 4); }
   ctx.textBaseline = 'bottom';
 }
 

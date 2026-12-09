@@ -861,6 +861,7 @@ html:lang(ja), html:lang(ja) body { font-family: system-ui, -apple-system, "Hira
 .hl-evtext small { color: #9c91ad; }
 .hl-grave { font-size: 18px; color: #9c91ad; } .hl-grave.live { color: #9fe0c8; }
 .hl-bicon.sm { width: 26px; height: 26px; }
+.hl-bpx { width: 30px; height: 30px; image-rendering: pixelated; }
 .hl-detail.open { margin-top: 6px; padding-top: 6px; border-top: 1px solid #2c2338; }
 .hl-detail.open { flex: none; border: 0; padding: 6px 0 0; background: none; max-height: none; border-top: 1px solid #2c2338; border-radius: 0; }
 .hl-evhead { display: flex; flex-direction: column; cursor: pointer; }

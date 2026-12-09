@@ -173,7 +173,7 @@ export function founderPx(rd, game, e, x, y, flash) {
 
 // the sheet for a doll layer: body and head, else the worn item's shape (item.shape) and grade material
 const GEAR = { helm: 'helm', armor: 'armor', boots: 'boots', shield: 'gloves', sword: 'weapon' };
-function heroSheet(im, worn, part) {
+export function heroSheet(im, worn, part) {
   if (part === 'body' || part === 'head') return im[part];
   const it = worn[GEAR[part]];
   if (!it) return part === 'sword' ? im.sword.base : null;
@@ -335,6 +335,21 @@ export function bossPx(rd, game, e, x, y, flash) {
   const k = e.radius / (a.R || e.radius), feet = y + e.radius * FEET; // drawn as big as its hit circle
   shadow(rd, 'shadowBig', x, feet, e.radius / 26);
   rd.px.frame(rd.ctx, a, flash && ready(s.white) ? s.white : s.img, n, x, feet, f.flip, k);
+  if (ai.enraged && !flash && !e.dying && ready(s.white)) { // enraged: the whole body flashes red
+    if (!s.red) {
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = s.white.width; c.height = s.white.height;
+      g.drawImage(s.white, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = '#ff2a14';
+      g.fillRect(0, 0, c.width, c.height);
+      s.red = c;
+    }
+    const ctx = rd.ctx, ga = ctx.globalAlpha, w = Math.max(0, Math.sin(t * 9));
+    ctx.globalAlpha = ga * 0.75 * w * w;
+    rd.px.frame(ctx, a, s.red, n, x, feet, f.flip, k);
+    ctx.globalAlpha = ga;
+  }
   return true;
 }
 

@@ -276,25 +276,3 @@ export function drawHurtFlash(rd, game, alpha) {
   ctx.fill();
 }
 
-export function drawPlayer(rd, p, alpha, lift = null) {
-  const ctx = rd.ctx;
-  const { x, y } = rd.lerpPos(p.prevPos, p.pos, alpha);
-  const r = p.radius;
-  ctx.save();
-  ctx.translate(x, y - (lift ? lift.z : 0)); // in a jump the hero rises and looks bigger
-  if (lift) ctx.scale(lift.s, lift.s);
-  ctx.rotate(p.visualAngle);
-  ctx.beginPath();
-  ctx.moveTo(r * 1.3, 0);
-  ctx.lineTo(-r * 0.9, r * 0.85);
-  ctx.lineTo(-r * 0.5, 0);
-  ctx.lineTo(-r * 0.9, -r * 0.85);
-  ctx.closePath();
-  const blink = p.invuln > 0 && Math.floor(p.invuln * 20) % 2 === 0;
-  ctx.fillStyle = blink ? '#ff6a5c' : rd.colors.player;
-  ctx.fill();
-  ctx.strokeStyle = rd.colors.playerEdge;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-}

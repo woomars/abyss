@@ -90,9 +90,19 @@ export function deriveConfig(config) {
       cooldown: r.cooldown, openingDelay: r.openingDelay, retryDelay: r.retryDelay, enrageAt: r.enrageAt, enrage: r.enrage,
       stopDistance: m.stopDistance, attackRange: m.attackRange, keep: m.keep, basics: f.basics,
       guardFrac: q.guardFrac, sigils: q.sigils, shieldMul: q.shieldMul, summonRing: q.summonRing, summonZones: q.summonZones,
-      clones: q.clones, frontMul: q.frontMul, frontArc: q.frontArc,
+      clones: q.clones,
       phases: f.phases.list, mirror: f.mirror, patterns: f.patterns,
     });
+  }
+  // rage patterns (enemies.json ai.bossCore.enrageMix): kinds the boss lacks, used only once enraged; damage = boss attack ×
+  const bc = config.enemies.ai && config.enemies.ai.bossCore;
+  if (bc && bc.enrageMix) {
+    for (const ty of Object.values(config.enemies.types)) {
+      const list = ty.rank === 'boss' && ty.patterns && bc.enrageMix[ty.ai];
+      if (!list) continue;
+      const have = new Set(Object.values(ty.patterns).map((p) => p.kind));
+      for (const p of list.filter((x) => !have.has(x.kind)).slice(0, bc.enrageMixCount)) ty.patterns[`rage_${p.kind}`] = { ...p, damage: p.damage * ty.attack, enraged: true };
+    }
   }
   // ranged bosses' rotating lines (rules/bosses.json): the warning is every lines pattern's windup
   if (t.bosses && t.bosses.rotatingLines) {

@@ -60,7 +60,7 @@ async function boot() {
   const rng = createRng((Date.now() & 0xffffffff) >>> 0);
   const canvas = document.getElementById('game');
   const ui = document.getElementById('ui');
-  const renderer = await createRenderer(canvas, config); // Pixi pixel screen; the Canvas one if Pixi cannot start (?render=canvas forces it)
+  const renderer = await createRenderer(canvas, config); // Pixi pixel screen; the Canvas one (same sheets) if Pixi cannot start
   const game = new Game(config, { events, rng });
   // the screen's own random numbers (particles, shake): drawing never moves the game's sequence
   const fx = new Fx(config, events, createRng(((Date.now() ^ 0x5bd1e995) & 0xffffffff) >>> 0), game);

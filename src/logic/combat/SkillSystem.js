@@ -145,6 +145,7 @@ export class SkillSystem {
     if (!id || this.remaining[slot] > 0 || this.busy || this.spinning) return false;
     const def = this.def(id);
     this.combat.cancel();
+    this.combat.refresh(); // skills weave into the chain: count reset, dash ready at once
     const p = this.player;
     const len = aimDir ? Math.hypot(aimDir.x, aimDir.y) : 0;
     const auto = def.directional && !(len > 1e-6) ? this.nearestDir() : null; // a plain tap goes at the nearest enemy (the jump too)

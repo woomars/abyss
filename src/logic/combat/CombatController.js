@@ -66,6 +66,14 @@ export class CombatController {
     if (this.inCombat) this.finish();
   }
 
+  // a skill was used: the chain count starts over and the next dash goes at once (no rest, no wait)
+  refresh() {
+    this.streak = 0;
+    this.streakGap = 0;
+    this.restTimer = 0;
+    this.retryTimer = 0;
+  }
+
   // the player was struck mid dash/chain: the chain breaks and a fresh swipe must wait a moment
   interrupt() {
     if (!this.inCombat) return false;

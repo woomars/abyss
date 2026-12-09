@@ -6,10 +6,12 @@ export class PixelArt {
   constructor(base = 'assets/images/px/', ver = '') {
     this.sheets = {}; // key -> { a: atlas entry, img, white }
     this.doll = null; // the hero's paper doll: { a, imgs: { body, head, helm: { grade: img }, ..., shapes: { helm: { shape: { grade: img } } } } }
+    this.imgs = []; // every image asked for so far (loaded() waits on them)
+    this.index = Promise.resolve();
     if (typeof Image === 'undefined' || typeof fetch === 'undefined') return;
     const q = ver ? `?v=${ver}` : '';
-    const img = (p) => { const i = new Image(); i.src = base + p + q; return i; };
-    fetch(base + 'index.json' + q).then((r) => r.json()).then((index) => {
+    const img = (p) => { const i = new Image(); i.src = base + p + q; this.imgs.push(i); return i; };
+    this.index = fetch(base + 'index.json' + q).then((r) => r.json()).then((index) => {
       for (const [dir, atlas] of Object.entries(index)) {
         if (atlas.sheets) {
           const imgs = {};
@@ -29,6 +31,18 @@ export class PixelArt {
         }
       }
     }).catch(() => {});
+  }
+
+  // resolves once every sheet asked for so far (all but the bosses, plus these boss keys) has loaded or failed;
+  // progress(done, total) as they come in
+  async loaded(bossKeys = [], progress = () => {}) {
+    await this.index;
+    for (const k of bossKeys) this.get(k); // a boss sheet loads when first asked for
+    const list = this.imgs.slice();
+    let done = 0;
+    progress(0, list.length);
+    await Promise.all(list.map((i) => (i.complete ? Promise.resolve() : new Promise((res) => { i.addEventListener('load', res, { once: true }); i.addEventListener('error', res, { once: true }); }))
+      .then(() => progress(++done, list.length))));
   }
 
   // a sheet ready to draw, or null

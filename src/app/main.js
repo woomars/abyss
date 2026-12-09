@@ -82,8 +82,30 @@ async function boot() {
   let started = false;
   let menu = null;
   let debugOpen = false; // the tuning panel is open: the game waits
+  let loading = false; // the sheets are still coming in: the game waits under the veil
   const updatePaused = () => {
-    game.paused = !started || (menu && menu.isOpen) || debugOpen;
+    game.paused = !started || (menu && menu.isOpen) || debugOpen || loading;
+  };
+  // entering a family: the screen goes misty while the pixel sheets this floor needs load, then clears as play
+  // begins (no enemy may strike before it can be seen). A slow network still starts after LOAD_CAP seconds.
+  const LOAD_CAP = 20;
+  const veil = document.createElement('div');
+  veil.className = 'veil';
+  veil.innerHTML = '<div class="veil-bar"><i></i></div>';
+  stage.appendChild(veil);
+  const bar = veil.querySelector('i');
+  const startVeil = async () => {
+    loading = true; updatePaused();
+    veil.classList.add('on');
+    bar.style.width = '0%';
+    await Promise.resolve(); // the caller has begun the run by now: its bosses are known
+    const bosses = game.enemies.list.filter((e) => e.isBoss).map((e) => e.type);
+    await Promise.race([
+      renderer.px.loaded(bosses, (d, t) => { bar.style.width = (t ? (100 * d) / t : 100) + '%'; }),
+      new Promise((res) => setTimeout(res, LOAD_CAP * 1000)),
+    ]);
+    loading = false; updatePaused();
+    veil.classList.remove('on');
   };
   // save slots: the vault in play is saved whenever it changes
   const store = new VaultStore(safeStorage());
@@ -238,7 +260,7 @@ async function boot() {
     slot = n;
     game.attachVault(vault);
     started = true;
-    updatePaused();
+    startVeil();
   };
   // 선조의 전당 (from 이어하기 -> a family)
   const hall = new HallScreen(ui, { config, music, onBack: () => { if (!started) music.play('base'); } });

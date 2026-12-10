@@ -1,5 +1,6 @@
 // Bomber (summoned by summoner bosses): rushes the player fast; 2-3 s after it appears its fuse runs
-// out — a warning circle shows for a moment, then it blows up (and is gone). One hit kills it.
+// out — a warning circle shows for a moment, then it blows up (and is gone). One hit kills it, except while
+// the warning shows: then it is immune (hits and chains land, it still blows up).
 // On common floors (21층~, 9.7) it is lit only when it reaches the player (mobs.bomber fuseRange) and
 // its blast also hurts the enemies around it. Blown up by itself it gives nothing.
 export const bomberAI = {
@@ -18,6 +19,7 @@ export const bomberAI = {
     s.fuse -= dt;
     if (!s.warned && s.fuse <= bl.warn) {
       s.warned = true;
+      e.immune = true; // flashing red: hits and chains still land (shown as 무적) but it cannot die before the blast
       game.hazards.circle({ x: e.pos.x, y: e.pos.y, radius: bl.radius, delay: Math.max(A.minWarn, s.fuse), damage: e.attack });
     }
     if (s.fuse <= 0) { // boom: it is spent (no kill, no reward)

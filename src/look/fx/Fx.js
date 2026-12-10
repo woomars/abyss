@@ -37,8 +37,8 @@ export class Fx {
       this.hurtVignette = c.vignette;
       if (c.shake) this.shake.add(c.shake);
     });
-    events.on('bossEnrage', () => this.shake.add(shakeCfg().crit));
-    events.on('jumpLand', () => this.shake.add(shakeCfg().strong)); // the landing thuds
+    events.on('bossEnrage', () => this.shake.add(shakeCfg().enrage));
+    events.on('jumpLand', () => this.shake.add(shakeCfg().land)); // the landing thuds
     events.on('roomReset', () => this.clear());
     events.on('runReset', () => this.clear());
   }

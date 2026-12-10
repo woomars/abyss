@@ -80,7 +80,7 @@ export class CombatController {
     const pos = { x: this.player.pos.x, y: this.player.pos.y };
     this.armTimer = 0;
     this.retryTimer = this.cfg.hurtLockout || 0;
-    this.finish();
+    this.finish(true);
     this.events.emit('chainBroken', { pos });
     return true;
   }
@@ -118,6 +118,7 @@ export class CombatController {
       this.armTimer = 0; // one swipe = one dash+chain sequence
       this.excludeIds.clear();
       this.chainIndex = 0;
+      this.strikes = 0;
       this.camera.setMode('combat');
       this.startDash(t);
     }
@@ -165,6 +166,7 @@ export class CombatController {
   }
 
   strike() {
+    this.strikes = (this.strikes || 0) + 1; // dash strikes of this chain so far
     const c = this.cfg;
     const p = this.player;
     const t = this.target;
@@ -191,6 +193,7 @@ export class CombatController {
     const c = this.cfg, b = this.bonus();
     const p = this.player;
     let blocked = null;
+    this.lastFull = last; this.lastDir = { x: dir.x, y: dir.y };
     this.events.emit('slash', { pos: { x: p.pos.x, y: p.pos.y }, dir, radius: this.slashRadius, arcDeg: c.slashArcDeg, chainIndex, strong: last });
     for (const e of hits) {
       const crit = this.rng() < c.critChance + b.crit;
@@ -239,13 +242,14 @@ export class CombatController {
     });
   }
 
-  finish() {
-    const count = this.chainIndex;
+  finish(broken = false) {
+    const count = this.chainIndex, pos = { x: this.player.pos.x, y: this.player.pos.y };
+    const full = this.lastFull, dir = this.lastDir; // the last strike of the chain: was it the full run, and which way
     this._state = 'move';
     this.target = null;
     this.linkPoint = null;
     this.chainIndex = 0;
-    this.events.emit('chainEnd', { count });
+    this.events.emit('chainEnd', { count, strikes: this.strikes || 0, pos, dir, full, broken }); // broken: struck mid chain
     this.camera.setMode('normal');
     this.movement.setDirection(this.inputDir, { burst: false });
   }

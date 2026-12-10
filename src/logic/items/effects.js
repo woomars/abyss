@@ -151,9 +151,8 @@ export function installGearEffects(game) {
     setStun(h.enemy, game.bonusStats.chainStun);
   });
 
-  // 번개 5세트: the last chain strike bursts into a cone of lightning ahead; every foe inside is stunned
-  ev.on('slash', (s) => {
-    if (!on('setBlast') || !s.strong || s.wave) return; // the chain's last blow only, not 질풍 베기's swing
+  // 번개 5세트: the last strike of a chain (full run, or the last one before it ends) bursts into a circle of lightning round the hero; every foe inside is stunned
+  const blast = (s) => {
     const T = game.config.items.setTables, f = (T && T.lightning && T.lightning.full) || { coneAngle: 70, coneRange: 160, damage: 1, stun: 1 };
     const d = s.dir && Math.hypot(s.dir.x, s.dir.y) > 1e-6 ? s.dir : { x: 1, y: 0 }, a0 = Math.atan2(d.y, d.x), half = (f.coneAngle * Math.PI / 180) / 2;
     ev.emit('setBlast', { pos: { x: s.pos.x, y: s.pos.y }, radius: f.coneRange, dir: { x: d.x, y: d.y }, arcDeg: f.coneAngle });
@@ -165,6 +164,16 @@ export function installGearEffects(game) {
       strike(e, base() * f.damage, s.pos, 'blast');
       setStun(e, f.stun);
     }
+  };
+  ev.on('slash', (s) => {
+    if (!on('setBlast') || !s.strong || s.wave) return; // the full run's last blow, not 질풍 베기's swing
+    blast(s);
+  });
+  // a chain that ends early (no foe in reach, or it fell) bursts at its last strike when it had two or more
+  // (a full run already burst above; a chain broken by a blow to the hero counts too)
+  ev.on('chainEnd', (c) => {
+    if (!on('setBlast') || c.full || !(c.strikes >= 2) || !c.dir) return;
+    blast({ pos: c.pos, dir: c.dir, strong: true });
   });
 }
 

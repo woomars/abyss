@@ -753,6 +753,24 @@ export function wavePx(rd, ox, oy, R, a0, half, k) {
   }), ox, oy);
 }
 
+// 번개 5세트: the lightning cone after a chain's last blow - the front races out to the reach, a pale yellow
+// fill with white bolts down it, a bright rim; then it fades (t = 0..1 of its life)
+export function blastPx(rd, s) {
+  const t = 1 - s.life / s.max, front = Math.min(1, t / 0.4), fade = t < 0.4 ? 1 : Math.max(0, 1 - (t - 0.4) / 0.6);
+  const Rp = s.radius / WORLD, F = Math.max(2, Math.round(Rp * front)), as = angStep(s.angle), A = (as * Math.PI) / 64;
+  const hq = Math.round((s.arc / 2) * 40) / 40, kq = q(fade), out = Rp + 2;
+  return blit(rd, mask(['bl', Math.round(Rp), F, as, hq, kq].join('|'), [-out, out, -out, out], (px, py) => {
+    const d = Math.hypot(px, py);
+    return d <= F && (d < 0.8 || wrap(Math.atan2(py, px) - A) <= hq);
+  }, (px, py, edge) => {
+    const d = Math.hypot(px, py), tt = wrap(Math.atan2(py, px) - A);
+    if (edge) return [255, 255, 255, 0.95 * kq];
+    if (d > F - 2) return [255, 244, 150, 0.85 * kq];
+    const bolt = Math.abs(tt * d - Math.round((tt / hq) * 2) / 2 * hq * d) < 0.6 && (Math.floor(d / 3) + Math.round((tt / hq) * 2)) % 3 !== 0; // broken bolts
+    return bolt ? [214, 236, 255, 0.9 * kq] : [255, 232, 110, 0.22 * kq];
+  }), s.x, s.y);
+}
+
 // ---- aims and marks drawn as pixels ----
 // a disc of radius r: fill rgba under an edge rgba (either may be null); dotted: the edge every other 2 pixels
 export function discPx(rd, x, y, r, fill, edge, dotted = false) {

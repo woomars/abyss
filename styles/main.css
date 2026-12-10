@@ -841,18 +841,14 @@ html:lang(ja), html:lang(ja) body { font-family: system-ui, -apple-system, "Hira
 .hm-wrap { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; background: rgba(4, 3, 8, 0.72); touch-action: none; }
 .hm-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .hm-hint { color: #e8d9a8; font-size: 13px; }
-.hm-field { position: relative; width: 220px; height: 220px; }
-.hm-target { box-sizing: border-box; position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; transform: translate(-50%, -50%); border-radius: 50%; border: 12px solid rgba(255, 207, 90, 0.85); box-shadow: 0 0 14px rgba(255, 207, 90, 0.5); }
-.hm-band { box-sizing: border-box; position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; transform: translate(-50%, -50%); border-radius: 50%; border: 8px solid #ff3a2a; opacity: 0; }
+.hm-field { position: relative; width: 216px; height: 216px; }
+.hm-cv { width: 216px; height: 216px; image-rendering: pixelated; display: block; }
 .hm-flash { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; pointer-events: none; }
 .hm-flash.good { color: #9fe0a0; } .hm-flash.bad { color: #ff7a6b; }
-.hm-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 900; color: #ffe08a; text-shadow: 0 0 12px rgba(255, 207, 90, 0.6); pointer-events: none; }
-.hm-marks { display: flex; gap: 10px; }
-.hm-marks i { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; border: 1px solid #4a3d5c; color: #9c91ad; }
-.hm-marks i.good { border-color: #7ee08a; color: #7ee08a; } .hm-marks i.bad { border-color: #ff7a6b; color: #ff7a6b; }
+.hm-marks { display: flex; gap: 9px; image-rendering: pixelated; }
 .hm-strike { min-width: 160px; }
 .hm-wrap.shake .hm-panel { animation: hm-shake 0.25s; }
-@keyframes hm-shake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-6px, 3px); } 50% { transform: translate(5px, -4px); } 75% { transform: translate(-3px, 2px); } }
+@keyframes hm-shake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-6px, 3px); } 50% { transform: translate(6px, -3px); } 75% { transform: translate(-3px, 3px); } }
 .fg-engask { display: flex; gap: 10px; }
 .fg-detail-main { position: relative; }
 .fg-btn.fg-ringbtn { border-color: #c9a0ff; color: #f0e2ff; box-shadow: 0 0 10px rgba(201,160,255,.45); position: absolute; top: 0; right: 0; z-index: 1; } /* set ring: a small button at the card's top right */

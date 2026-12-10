@@ -1,5 +1,5 @@
 import { t } from '../../i18n/index.js';
-import { drawSlashPx, particleCovered, drawNumberPx, windPx, linkPx, ringPx, floodPx, ghostPx } from '../pixel/drawPixel.js';
+import { drawSlashPx, particleCovered, drawNumberPx, windPx, linkPx, ringPx, floodPx, ghostPx, blastPx } from '../pixel/drawPixel.js';
 
 export function drawAfterimages(rd, fx, player, game) {
   const ctx = rd.ctx;
@@ -50,7 +50,7 @@ export function drawSlashes(rd, fx) {
   const ctx = rd.ctx;
   const SWING = rd.config.look.render.sizes.swing; // fraction of the effect spent swinging
   fx.slashes.forEachActive((s) => {
-    if (drawSlashPx(rd, s)) return;
+    if (s.blast ? blastPx(rd, s) : drawSlashPx(rd, s)) return;
     const t = 1 - s.life / s.max; // 0 → 1
     const swing = Math.min(1, t / SWING);
     const fade = t <= SWING ? 1 : Math.max(0, 1 - (t - SWING) / (1 - SWING));

@@ -171,6 +171,18 @@ export function installGearEffects(game) {
   });
   // a chain that ends early (no foe in reach, or it fell) bursts at its last strike when it had two or more
   // (a full run already burst above; a chain broken by a blow to the hero counts too)
+  // against a boss: hitting the same boss bossHits times in a row (the hero's own blows) bursts too
+  let bossRun = { e: null, n: 0 };
+  ev.on('hit', (h) => {
+    if (!on('setBlast') || h.skill || !h.enemy) return;
+    if (!h.enemy.isBoss || h.untargetable) { bossRun = { e: null, n: 0 }; return; }
+    if (bossRun.e !== h.enemy) bossRun = { e: h.enemy, n: 0 };
+    const T = game.config.items.setTables, need = (T && T.lightning && T.lightning.full && T.lightning.full.bossHits) || 5;
+    if (++bossRun.n < need) return;
+    bossRun.n = 0;
+    const p = game.player.pos;
+    blast({ pos: { x: p.x, y: p.y }, dir: h.dir && Math.hypot(h.dir.x, h.dir.y) > 1e-6 ? h.dir : { x: 1, y: 0 }, strong: true });
+  });
   ev.on('chainEnd', (c) => {
     if (!on('setBlast') || c.full || !(c.strikes >= 2) || !c.dir) return;
     blast({ pos: c.pos, dir: c.dir, strong: true });

@@ -205,7 +205,7 @@ export default {
   'set.maxHp': "Max HP +{v}",
   'set.attackFlat': "Attack +{v}",
   'set.chainStun': "Chain hit stun +{v}",
-  'set.lightningFull': "The last chain hit bursts lightning in a circle around you; foes in it are always stunned",
+  'set.lightningFull': "The last chain hit (against a boss: 5 hits in a row on the same boss) bursts lightning in a circle around you; foes in it are always stunned",
   'set.blade': "Spin Slash blade +{v}",
   'set.spinStun': "outer-ring stun +{v}",
   'set.stormFull': "two blades turn opposite ways",

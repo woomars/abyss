@@ -72,7 +72,7 @@ export default {
     "공격력 +10%, 연쇄 기절 +10%": "Attack +10%, chain stun +10%",
     "연쇄 횟수 +1, 연쇄 기절 +15%": "Chain count +1, chain stun +15%",
     "연쇄 피해 +25%, 연쇄 기절 +20%": "Chain damage +25%, chain stun +20%",
-    "연쇄 마지막 타격에서 앞쪽 원뿔로 번개가 터지고, 원뿔 안의 적은 반드시 기절": "The last chain hit bursts into a cone of lightning ahead; every foe in it is stunned",
+    "연쇄 마지막 타격에서 내 주위 원형으로 번개가 터지고, 원 안의 적은 반드시 기절": "The last chain hit bursts into a circle of lightning around you; every foe in it is stunned",
     "폭풍": "Storm",
     "폭풍 검": "Storm Sword",
     "폭풍 투구": "Storm Helm",

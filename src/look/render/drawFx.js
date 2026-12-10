@@ -46,11 +46,17 @@ export function drawWinds(rd, fx) {
 
 // Fan slash drawn as a swinging blade (like the spin skill): the blade sweeps across the arc
 // during the first part of the effect, leaving a fading trail, then the trail fades out.
+// 번개 5세트: the lightning is a floor mark, drawn below the characters (drawWorldBelow)
+export function drawBlasts(rd, fx) {
+  fx.slashes.forEachActive((s) => { if (s.blast && rd.px) blastPx(rd, s); });
+}
+
 export function drawSlashes(rd, fx) {
   const ctx = rd.ctx;
   const SWING = rd.config.look.render.sizes.swing; // fraction of the effect spent swinging
   fx.slashes.forEachActive((s) => {
-    if (s.blast ? blastPx(rd, s) : drawSlashPx(rd, s)) return;
+    if (s.blast && rd.px) return; // drawn below by drawBlasts
+    if (drawSlashPx(rd, s)) return;
     const t = 1 - s.life / s.max; // 0 → 1
     const swing = Math.min(1, t / SWING);
     const fade = t <= SWING ? 1 : Math.max(0, 1 - (t - SWING) / (1 - SWING));

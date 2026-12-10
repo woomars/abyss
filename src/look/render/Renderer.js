@@ -2,7 +2,7 @@ import { BUILD } from '../../core/version.js';
 import { drawLoot, drawRoomObjects, drawArena } from './drawArena.js';
 import { drawFounderDeath } from './drawBoss.js';
 import { drawEnemies } from './drawEnemies.js';
-import { drawAfterimages, drawWinds, drawSlashes, drawRings, drawParticles, drawLinks, drawNumbers } from './drawFx.js';
+import { drawAfterimages, drawWinds, drawSlashes, drawBlasts, drawRings, drawParticles, drawLinks, drawNumbers } from './drawFx.js';
 import { drawTelegraphs, drawHazards } from './drawHazards.js';
 import { drawScreen, drawOverheadHp } from './drawHud.js';
 import { drawSpin, jumpLift, drawRoll, drawGear, drawPointer, drawAim, drawProjectiles, drawHurtFlash } from './drawPlayer.js';
@@ -87,6 +87,7 @@ export class Renderer {
     const fx = this.fx.effects;
     if (game.mode === 'dungeon') { drawRoomObjects(this, game.dungeon); drawLoot(this, game); }
     drawHazards(this, game.hazards);
+    drawBlasts(this, fx);
     drawGear(this, game);
     drawLinks(this, fx);
     drawEnemies(this, game, alpha);

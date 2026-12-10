@@ -7,8 +7,8 @@
     "stun": [0.05, 0.10, 0.15, 0.20, 0],
     "_stats": "능력치 보너스 (지금 심연의 군주 값)",
     "stats": [{}, { "damage": 0.10 }, { "chain": 1 }, { "chainDamage": 0.25 }, {}],
-    "_full": "5개: 연쇄 마지막 타격에서 전방 원뿔 폭발. 원뿔 안 적 기절 100% (보스는 보스 비율)",
-    "full": { "coneAngle": 70, "coneRange": 160, "damage": 1.0, "stun": 1.0 }
+    "_full": "5개: 연쇄 마지막 타격에서 내 주위 원형 폭발(coneAngle 360 = 전방위). 원 안 적 기절 100% (보스는 보스 비율)",
+    "full": { "coneAngle": 360, "coneRange": 160, "damage": 1.0, "stun": 1.0 }
   },
 
   "storm": {

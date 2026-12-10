@@ -57,7 +57,7 @@ export class EffectManager {
       }
     });
     events.on('setBlast', (e) => { // 번개 5세트: a cone of lightning ahead (a ring when there is no way)
-      if (e.dir) { this.onSlash({ pos: e.pos, dir: e.dir, radius: e.radius, arcDeg: e.arcDeg, strong: true, wave: true, blast: true }); this.ring(e.pos.x, e.pos.y, 6, e.radius * 0.5, '#9fd8ff'); }
+      if (e.dir) { this.onSlash({ pos: e.pos, dir: e.dir, radius: e.radius, arcDeg: e.arcDeg, strong: true, wave: true, blast: true }); }
       else { this.ring(e.pos.x, e.pos.y, 12, e.radius, '#c27cff'); this.ring(e.pos.x, e.pos.y, 6, e.radius * 0.6, '#ffffff'); }
     });
     events.on('enemyStrike', (e) => {

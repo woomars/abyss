@@ -218,7 +218,7 @@ export default {
   'set.maxHp': "최대 체력 +{v}",
   'set.attackFlat': "공격력 +{v}",
   'set.chainStun': "연쇄 타격 기절 +{v}",
-  'set.lightningFull': "연쇄 마지막 타격에서 앞쪽 원뿔로 번개가 터지고, 원뿔 안의 적은 반드시 기절",
+  'set.lightningFull': "연쇄 마지막 타격에서 내 주위 원형으로 번개가 터지고, 원 안의 적은 반드시 기절",
   'set.blade': "회전 베기 칼날 +{v}",
   'set.spinStun': "바깥 고리 기절 +{v}",
   'set.stormFull': "칼날 둘이 서로 반대로 돈다",

@@ -758,15 +758,15 @@ export function wavePx(rd, ox, oy, R, a0, half, k) {
 export function blastPx(rd, s) {
   const t = 1 - s.life / s.max, front = Math.min(1, t / 0.4), fade = t < 0.4 ? 1 : Math.max(0, 1 - (t - 0.4) / 0.6);
   const Rp = s.radius / WORLD, F = Math.max(2, Math.round(Rp * front)), as = angStep(s.angle), A = (as * Math.PI) / 64;
-  const hq = Math.round((s.arc / 2) * 40) / 40, kq = q(fade), out = Rp + 2;
-  return blit(rd, mask(['bl', Math.round(Rp), F, as, hq, kq].join('|'), [-out, out, -out, out], (px, py) => {
+  const full = s.arc >= Math.PI * 2 - 0.01, hq = full ? Math.PI : Math.round((s.arc / 2) * 40) / 40, kq = q(fade), out = Rp + 2; // full: a whole circle around the hero
+  return blit(rd, mask(['bl', Math.round(Rp), F, as, hq, kq, full ? 1 : 0].join('|'), [-out, out, -out, out], (px, py) => {
     const d = Math.hypot(px, py);
     return d <= F && (d < 0.8 || wrap(Math.atan2(py, px) - A) <= hq);
   }, (px, py, edge) => {
     const d = Math.hypot(px, py), sa = Math.atan2(Math.sin(Math.atan2(py, px) - A), Math.cos(Math.atan2(py, px) - A));
     if (edge) return [255, 255, 255, kq];
     if (d > F - 2.5) return [255, 240, 120, kq];
-    const step = hq / 2.2, i = Math.max(-2, Math.min(2, Math.round(sa / step)));
+    const step = full ? Math.PI / 6 : hq / 2.2, i = full ? Math.round(sa / step) : Math.max(-2, Math.min(2, Math.round(sa / step))); // a cone: five bolts; a circle: twelve spokes
     const jag = (((Math.floor(d / 4) * 7 + i * 13) % 5 + 5) % 5 - 2) * 0.55; // each bolt zigzags every 4 pixels
     const off = Math.abs(sa * d - i * step * d - jag);
     if (off < 0.55) return [255, 255, 255, kq];

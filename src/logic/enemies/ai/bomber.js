@@ -20,7 +20,7 @@ export const bomberAI = {
     if (!s.warned && s.fuse <= bl.warn) {
       s.warned = true;
       e.immune = true; // flashing red: hits and chains still land (shown as 무적) but it cannot die before the blast
-      game.hazards.circle({ x: e.pos.x, y: e.pos.y, radius: bl.radius, delay: Math.max(A.minWarn, s.fuse), damage: e.attack, owner: e, sticky: true }); // gone if it is killed before the blast (a boss falling, a chain)
+      game.hazards.circle({ x: e.pos.x, y: e.pos.y, radius: bl.radius, delay: Math.max(A.minWarn, s.fuse), damage: e.attack, owner: e, sticky: true, anchor: true }); // gone if it is killed before the blast (a boss falling, a chain)
     }
     if (s.fuse <= 0) { // boom: it is spent (no kill, no reward)
       e.spent = true; // its own blast: the circle above still lands

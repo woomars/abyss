@@ -771,7 +771,7 @@ export function blastPx(rd, s) {
     const off = Math.abs(sa * d - i * step * d - jag);
     if (off < 0.55) return [255, 255, 255, kq];
     if (off < 1.5) return [120, 210, 255, 0.9 * kq];
-    return [255, 224, 70, 0.42 * kq];
+    return null; // the inside stays clear: only the rim and the bolts
   }), s.x, s.y);
 }
 

@@ -30,9 +30,10 @@ export class Hazards {
   }
 
   // follow: the circle tracks the player until lockAt, then stays put for the rest of its warning
-  circle({ x, y, radius, delay, damage, follow = false, lockAt = 0, owner = null, anchor = false }) {
+  // sticky: a stun does not cancel it (a bomber's blast; a bomber that has blown itself up, o.spent, still lands it)
+  circle({ x, y, radius, delay, damage, follow = false, lockAt = 0, owner = null, anchor = false, sticky = false }) {
     this.warn(owner, delay);
-    this.list.push({ kind: 'circle', x, y, radius, delay, damage, t: 0, done: false, follow, lockAt, tell: !(damage > 0), owner, anchor });
+    this.list.push({ kind: 'circle', x, y, radius, delay, damage, t: 0, done: false, follow, lockAt, tell: !(damage > 0), owner, anchor, sticky });
   }
 
   // a ring-shaped zone between r0 and r1 around (x, y) (sequential area attacks)
@@ -102,7 +103,7 @@ export class Hazards {
       } else if (h.kind === 'circle' || h.kind === 'cone' || h.kind === 'line' || h.kind === 'annulus') {
         const o = h.owner;
         if (o && !h.done) {
-          if (!o.alive || o.dying || o.stunTime > 0) { this.list.splice(i, 1); continue; }
+          if (!o.alive || (o.dying && !o.spent) || (o.stunTime > 0 && !h.sticky)) { this.list.splice(i, 1); continue; }
           if (h.anchor) { h.x = o.pos.x; h.y = o.pos.y; }
         }
         if (h.follow && h.t < h.lockAt) { h.x = player.pos.x; h.y = player.pos.y; }

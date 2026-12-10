@@ -106,8 +106,7 @@
       "desc": "중간 보스 이상을 쓰러뜨리면 체력 +{v}",
       "fmt": "int",
       "icon": "fang",
-      "rarity": "rare",
-      "life": true
+      "rarity": "rare"
     },
     "plate": {
       "name": "강철의 정수",

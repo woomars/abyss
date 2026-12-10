@@ -763,11 +763,15 @@ export function blastPx(rd, s) {
     const d = Math.hypot(px, py);
     return d <= F && (d < 0.8 || wrap(Math.atan2(py, px) - A) <= hq);
   }, (px, py, edge) => {
-    const d = Math.hypot(px, py), tt = wrap(Math.atan2(py, px) - A);
-    if (edge) return [255, 255, 255, 0.95 * kq];
-    if (d > F - 2) return [255, 244, 150, 0.85 * kq];
-    const bolt = Math.abs(tt * d - Math.round((tt / hq) * 2) / 2 * hq * d) < 0.6 && (Math.floor(d / 3) + Math.round((tt / hq) * 2)) % 3 !== 0; // broken bolts
-    return bolt ? [214, 236, 255, 0.9 * kq] : [255, 232, 110, 0.22 * kq];
+    const d = Math.hypot(px, py), sa = Math.atan2(Math.sin(Math.atan2(py, px) - A), Math.cos(Math.atan2(py, px) - A));
+    if (edge) return [255, 255, 255, kq];
+    if (d > F - 2.5) return [255, 240, 120, kq];
+    const step = hq / 2.2, i = Math.max(-2, Math.min(2, Math.round(sa / step)));
+    const jag = (((Math.floor(d / 4) * 7 + i * 13) % 5 + 5) % 5 - 2) * 0.55; // each bolt zigzags every 4 pixels
+    const off = Math.abs(sa * d - i * step * d - jag);
+    if (off < 0.55) return [255, 255, 255, kq];
+    if (off < 1.5) return [120, 210, 255, 0.9 * kq];
+    return [255, 224, 70, 0.42 * kq];
   }), s.x, s.y);
 }
 

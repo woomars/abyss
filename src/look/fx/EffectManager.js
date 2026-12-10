@@ -156,7 +156,7 @@ export class EffectManager {
     s.radius = radius; s.arc = arcDeg * Math.PI / 180; s.strong = strong;
     s.sweep = this.nextSweep;
     this.nextSweep = -this.nextSweep;
-    s.life = s.max = this.fb.life.slash;
+    s.life = s.max = blast ? this.fb.life.blast : this.fb.life.slash;
   }
 
   onHit({ damage, crit, strong, pos, dir, enemy }) {
